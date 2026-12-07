@@ -88,9 +88,23 @@ That runs everything CI runs:
 
 - `scripts/check_fixtures.py`: every `fixtures/<Style>/good*.md` raises no alert at any level, and every `bad*.md` raises exactly the rules in its `<!-- expect: ... -->` comment. Every rule must appear in at least one bad fixture. Each fixture runs through the real `vale/*.ini` from a clean consumer layout; a subfolder such as `fixtures/SDKDocs/doc-comments/` runs through the ini of the same name.
 - `scripts/check_package.py`: builds the zip with `scripts/package.sh`, serves it locally, and checks that each ini syncs from it and lints correctly.
+- `scripts/test_check_pr_format.py`: tests for the PR format check below.
 - `scripts/check_public.sh`: scans the tree for content that must not be public. Names this repo can't list go in a file outside it, passed as `PUBLIC_SCAN_DENYLIST`.
 
 A new or changed rule needs a bad fixture that proves it fires and a good fixture that proves it stays quiet, in the same change.
+
+## Pull requests
+
+Every pull request here is held to the format and styles this repo ships. Two checks run on each push and each edit of the title or description:
+
+- **PR title and description** (`scripts/check_pr_format.py`): a [Conventional Commits](https://www.conventionalcommits.org) title, and `## Problem`, `## Solution` and `## User impact` headings in that order, with a fenced code block under User impact. Other sections can follow.
+- **PR description prose (Vale)** (`scripts/lint_pr_description.sh`): `SDKProse` and `SDKPullRequest` through `vale/pr-description.ini`, using the styles in your branch. A PR that changes a rule is judged by the rule it proposes.
+
+Line numbers in both count from the top of the description. To check a description before you open the PR, save it to a file and run:
+
+```bash
+scripts/verify.sh --pr-body pr-body.md --pr-title "docs: explain the heading rules"
+```
 
 ## Versioning
 
