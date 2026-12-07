@@ -38,7 +38,7 @@ Only `error` fails a Vale run. `warning` asks you to look again. `suggestion` sh
 | `Hedging` | warning | Stacked hedges: `could potentially`, `might possibly`, `arguably` |
 | `Speculation` | warning | Guesses: `probably`, `it seems`, `we think` |
 | `EmDash` | suggestion | `—` |
-| `DashSubstitute` | suggestion | A spaced en dash, double hyphen or hyphen standing in for an em dash. TSDoc's `@param name - description` is allowed. |
+| `DashSubstitute` | suggestion | A spaced en dash, double hyphen or hyphen standing in for an em dash. TSDoc's `@param name - description` and JSDoc's `@param {type} name - description` are allowed. |
 | `InlineHeader` | suggestion | A bullet that opens with a bold label and a colon, such as `**Performance:**` |
 | `Filler` | suggestion | `note that`, `simply`, `as mentioned above` |
 | `PlainWords` | suggestion | `utilize` → `use`, `in order to` → `to`, `serves as` → `is` |
