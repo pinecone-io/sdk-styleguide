@@ -6,7 +6,8 @@
 #   3. Package: the release zip builds, and each ini syncs from it.
 #   4. This repo's own docs pass the docs surface.
 #   5. The PR format check's own tests.
-#   6. Public content: nothing private in the tree.
+#   6. Public content: the scan's own tests pass, then nothing private is
+#      in the tree.
 # Pass --tag vX.Y.Z (the release workflow does) to require the ini files to
 # point at that release.
 #
@@ -85,6 +86,7 @@ else
   results+=("skip  fixtures, package, own docs (each needs Vale $pinned)")
 fi
 step "PR format check tests" python3 -I "$root/scripts/test_check_pr_format.py"
+step "public scan tests" "$root/scripts/test_check_public.sh"
 step "public content" "$root/scripts/check_public.sh"
 
 echo

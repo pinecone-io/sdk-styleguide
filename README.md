@@ -89,7 +89,7 @@ That runs everything CI runs:
 - `scripts/check_fixtures.py`: every `fixtures/<Style>/good*.md` raises no alert at any level, and every `bad*.md` raises exactly the rules in its `<!-- expect: ... -->` comment. Every rule must appear in at least one bad fixture. Each fixture runs through the real `vale/*.ini` from a clean consumer layout; a subfolder such as `fixtures/SDKDocs/doc-comments/` runs through the ini of the same name.
 - `scripts/check_package.py`: builds the zip with `scripts/package.sh`, serves it locally, and checks that each ini syncs from it and lints correctly.
 - `scripts/test_check_pr_format.py`: tests for the PR format check below.
-- `scripts/check_public.sh`: scans the tree for content that must not be public. Names this repo can't list go in a file outside it, passed as `PUBLIC_SCAN_DENYLIST`.
+- `scripts/check_public.sh`: scans the tree for content that must not be public. Names this repo can't list go in a file outside it, passed as `PUBLIC_SCAN_DENYLIST`. An invalid pattern in that file fails the scan. `scripts/test_check_public.sh` tests the scan itself in a throwaway repo.
 
 A new or changed rule needs a bad fixture that proves it fires and a good fixture that proves it stays quiet, in the same change.
 
