@@ -1,0 +1,65 @@
+name: Release
+
+# On a version tag, verify the styles, build SDKStyleguide.zip and attach it to
+# the tag's GitHub release, creating the release if it doesn't exist yet.
+# The vale/*.ini files must already point at this tag.
+
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build and publish the Vale package
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      VALE_VERSION: "3.30.0"
+      VALE_SHA256: "7405d6da97dc2484650a96fefad003f844ff968def2d7a816e6953f001ab4819"
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2
+        with:
+          fetch-depth: 0
+
+      - name: Install Vale
+        run: |
+          set -euo pipefail
+          tarball="vale_${VALE_VERSION}_Linux_64-bit.tar.gz"
+          curl -fsSL -o "${RUNNER_TEMP}/${tarball}" \
+            "https://github.com/vale-cli/vale/releases/download/v${VALE_VERSION}/${tarball}"
+          echo "${VALE_SHA256}  ${RUNNER_TEMP}/${tarball}" | sha256sum -c -
+          mkdir -p "${RUNNER_TEMP}/vale"
+          tar -xzf "${RUNNER_TEMP}/${tarball}" -C "${RUNNER_TEMP}/vale" vale
+          echo "${RUNNER_TEMP}/vale" >> "$GITHUB_PATH"
+
+      - name: Verify
+        env:
+          DENYLIST: ${{ secrets.PUBLIC_SCAN_DENYLIST }}
+        run: |
+          set -euo pipefail
+          if [ -n "${DENYLIST}" ]; then
+            printf '%s\n' "${DENYLIST}" > "${RUNNER_TEMP}/denylist"
+            export PUBLIC_SCAN_DENYLIST="${RUNNER_TEMP}/denylist"
+          fi
+          scripts/verify.sh --tag "${GITHUB_REF_NAME}"
+
+      - name: Build the package
+        run: |
+          set -euo pipefail
+          scripts/package.sh dist
+          ( cd dist && sha256sum SDKStyleguide.zip > SDKStyleguide.zip.sha256 )
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if gh release view "${GITHUB_REF_NAME}" > /dev/null 2>&1; then
+            gh release upload "${GITHUB_REF_NAME}" dist/SDKStyleguide.zip dist/SDKStyleguide.zip.sha256 --clobber
+          else
+            gh release create "${GITHUB_REF_NAME}" dist/SDKStyleguide.zip dist/SDKStyleguide.zip.sha256 \
+              --title "${GITHUB_REF_NAME}" --generate-notes --verify-tag
+          fi

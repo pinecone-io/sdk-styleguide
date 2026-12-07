@@ -1,0 +1,23 @@
+extends: existence
+message: "'%s' talks to a chat partner, not to a reader. Cut it."
+level: warning
+ignorecase: true
+nonword: true
+tokens:
+  - '\b(I )?hope this helps\b'
+  - '\blet (me|us) know if\b'
+  - '\bfeel free to\b'
+  - "\\bdon't hesitate to\\b"
+  - '\bdo not hesitate to\b'
+  - '\breach out\b'
+  - '\b(happy|glad) to help\b'
+  - '\bgreat question\b'
+  - "\\byou're (absolutely|totally|completely|exactly) right\\b"
+  - '\byou are (absolutely|totally|completely|exactly) right\b'
+  - '\b(certainly|absolutely|of course|sure thing)!'
+  - '\bsmoking gun\b'
+  - '\bas an AI\b'
+  - '\bas of my (last|latest|most recent) (update|training)\b'
+  - '\bknowledge cutoff\b'
+  - '\bwhile (specific )?(details|information) (is|are) (limited|scarce)\b'
+  - '\bbased on (the )?(available|limited) information\b'

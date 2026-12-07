@@ -1,0 +1,6 @@
+extends: existence
+message: "Drop the exclamation mark. Let the content speak for itself."
+level: warning
+nonword: true
+tokens:
+  - '\w!(?=\s|$)'

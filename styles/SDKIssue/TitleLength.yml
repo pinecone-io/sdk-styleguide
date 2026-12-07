@@ -1,0 +1,6 @@
+extends: occurrence
+message: "This title is over 72 characters. Issue lists cut it off there; keep the claim and drop the detail."
+level: warning
+scope: heading.h1
+max: 72
+token: '.'

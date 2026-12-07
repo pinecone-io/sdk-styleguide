@@ -1,0 +1,6 @@
+extends: occurrence
+message: "The paragraphs and bullets run past 350 words. Cut restatement and narration; keep repro, evidence and acceptance criteria."
+level: warning
+scope: summary
+max: 350
+token: '\b[\w'']+\b'

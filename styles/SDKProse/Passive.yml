@@ -1,0 +1,6 @@
+extends: existence
+message: "'%s' may be passive. If the actor matters, name it: 'the client retries the request', not 'the request is retried'."
+level: suggestion
+ignorecase: true
+tokens:
+  - '(am|is|are|was|were|be|been|being) (?!indeed\b|need\b|speed\b|feed\b|seed\b)(\w+ed|built|chosen|done|drawn|driven|found|given|held|hidden|kept|known|made|meant|paid|put|run|seen|sent|set|shown|sold|split|taken|told|thrown|written)'

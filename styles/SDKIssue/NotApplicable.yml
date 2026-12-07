@@ -1,0 +1,8 @@
+extends: existence
+message: "Drop this section instead of writing '%s' under it."
+level: error
+scope: paragraph
+ignorecase: true
+nonword: true
+tokens:
+  - '^\s*(N/?A|none|nothing|not applicable)\.?\s*$'

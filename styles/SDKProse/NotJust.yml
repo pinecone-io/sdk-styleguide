@@ -1,0 +1,6 @@
+extends: existence
+message: "'%s' sets up a contrast nobody asked for. State the point directly."
+level: suggestion
+ignorecase: true
+tokens:
+  - 'not (just|only|merely|simply) [^.;:!?]{1,80}?,? but( also)?'

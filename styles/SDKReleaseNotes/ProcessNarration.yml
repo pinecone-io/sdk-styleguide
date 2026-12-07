@@ -1,0 +1,15 @@
+extends: existence
+message: "'%s' narrates how the team found or made the change. Readers need the change, not the discovery."
+level: warning
+ignorecase: true
+tokens:
+  - 'surfaced (in|during|by|while)'
+  - 'during (the )?release (review|testing|prep)'
+  - 'release[- ]readiness'
+  - 'bug[- ]bash'
+  - 'we (found|discovered|noticed|realized|realised|caught|spotted|tracked down)'
+  - 'caught (in|by|during) (CI|review|testing|the test suite|our)'
+  - 'our (CI|test suite|integration tests|audit|internal)'
+  - 'internal (repo|repository|mirror|tracker|ticket|branch)'
+  - 'dogfood(ing|ed)?'
+  - 'post-?mortem'

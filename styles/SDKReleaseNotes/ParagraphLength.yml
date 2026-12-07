@@ -1,0 +1,6 @@
+extends: occurrence
+message: "This paragraph has more than 5 sentences. If it explains one thing, tighten it; if each sentence is a separate change, make them bullets."
+level: warning
+scope: paragraph
+max: 5
+token: '[^\s.!?][^.!?]*?(?<!\b(?:e\.g|i\.e|etc|vs|approx|cf))[.!?]+(?=\s|$)'

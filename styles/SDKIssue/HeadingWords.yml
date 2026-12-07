@@ -1,0 +1,6 @@
+extends: occurrence
+message: "This heading is over 8 words. Shorten it to a few words that name the section."
+level: error
+scope: [heading.h2, heading.h3, heading.h4, heading.h5, heading.h6]
+max: 8
+token: '\b[\w'']+\b'

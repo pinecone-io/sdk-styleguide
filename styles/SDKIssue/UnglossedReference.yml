@@ -1,0 +1,6 @@
+extends: existence
+message: "'%s' is a bare reference. Add what it is about in parentheses, such as '#123 (PATCH semantics are unsettled)'."
+level: warning
+nonword: true
+tokens:
+  - '(?<![\w/&(\[])#\d+\b(?!\s*[(:])'

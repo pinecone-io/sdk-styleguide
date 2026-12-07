@@ -1,0 +1,7 @@
+extends: existence
+message: "'%s' is a bold label with a colon. Write the bullet as a sentence, or end the bold lead with a period and follow it with new detail."
+level: suggestion
+scope: raw
+nonword: true
+tokens:
+  - '(?m)^[ \t]*[-*+][ \t]+\*\*[^*\n]+?(:\*\*|\*\*:)'

@@ -1,0 +1,16 @@
+extends: substitution
+message: "Use '%s' instead of '%s'; it matches the API and the guides."
+level: warning
+ignorecase: true
+swap:
+  pod based: pod-based
+  podbased: pod-based
+  server-less: serverless
+  name space: namespace
+  name-space: namespace
+  meta-data: metadata
+  meta data: metadata
+  up-sert: upsert
+  re-rank: rerank
+  re-ranking: reranking
+  re-ranker: reranker

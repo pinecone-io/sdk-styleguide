@@ -1,10 +1,104 @@
-# sdk-styleguide
+# SDK style guide
 
 Shared [Vale](https://vale.sh) styles for Pinecone SDK repositories: pull request descriptions, GitHub issues, release notes, and docs and READMEs.
 
-Repositories pull these styles as a Vale package and add their own repo-specific rules (language or docs-tool specifics) as a local style listed after the shared ones.
+A repository pulls these styles as a Vale package and adds its own rules, such as language or docs-tool specifics, as a local style listed after the shared ones.
 
-Styles and usage instructions are coming soon.
+## Styles
+
+| Style | Covers | Rules |
+| --- | --- | --- |
+| [`SDKProse`](styles/SDKProse/README.md) | Every surface. Sentence and paragraph length, heading form, and mechanical writing tells such as filler, hype, chatbot phrases, curly quotes and em dashes. | 29 |
+| [`SDKPullRequest`](styles/SDKPullRequest/README.md) | Pull request descriptions. Error-level limits on paragraphs, sentences, bullets, headings and table cells. | 8 |
+| [`SDKIssue`](styles/SDKIssue/README.md) | GitHub issues. Title length and form, narration from the session that wrote it, bare references, unbacked claims, a prose budget. | 15 |
+| [`SDKReleaseNotes`](styles/SDKReleaseNotes/README.md) | Release bodies. Vague changes, PR numbers, promises, process narration, and length limits. | 19 |
+| [`SDKDocs`](styles/SDKDocs/README.md) | Guides, READMEs and doc comments. Server limits, status numbers, server internals, work in progress, time-anchored wording, and doc-comment voice. | 14 |
+
+Each style's README lists its rules, levels and examples. Only `error` fails a Vale run.
+
+[`WRITING.md`](WRITING.md) covers what a linter can't check. Writing skills and agents can point to it.
+
+## Adopting the styles
+
+1. Copy the ini for each surface you want to lint from [`vale/`](vale) into your repo's `.vale/` directory:
+
+   | Surface | File | `BasedOnStyles` |
+   | --- | --- | --- |
+   | Pull request descriptions | `pr-description.ini` | `SDKProse, SDKPullRequest` |
+   | Issues | `issue.ini` | `SDKProse, SDKIssue` |
+   | Release notes | `release-notes.ini` | `SDKProse, SDKReleaseNotes` |
+   | Docs and READMEs | `docs.ini` | `SDKProse, SDKDocs` |
+   | Doc comments, after your tooling extracts them | `doc-comments.ini` | `SDKProse, SDKDocs` |
+
+2. Set the version in each file's `Packages` line to the release you want. Pin a tag; don't track `latest`:
+
+   ```ini
+   Packages = https://github.com/pinecone-io/sdk-styleguide/releases/download/v0.1.0/SDKStyleguide.zip
+   ```
+
+3. Download the styles into `.vale/styles/`:
+
+   ```bash
+   vale --config .vale/docs.ini sync
+   ```
+
+   Add the downloaded style folders to `.gitignore` (`.vale/styles/SDK*/`) and run `sync` in CI before linting.
+
+4. Lint:
+
+   ```bash
+   vale --config .vale/docs.ini README.md docs
+   vale --config .vale/pr-description.ini pr-body.md
+   ```
+
+`SDKProse` always comes first. It sets warnings for the whole family; the surface style after it adds that surface's errors. An ini can turn off a single rule for its surface, as `release-notes.ini` does with `SDKProse.ParagraphLength = NO`.
+
+### Adding your repo's own rules
+
+Put them in a style folder of your own next to the synced ones, such as `.vale/styles/PythonSDK/`, commit that folder, and list it last:
+
+```ini
+[*.md]
+BasedOnStyles = SDKProse, SDKDocs, PythonSDK
+```
+
+`vale sync` leaves that folder alone. Keep rules here only when they apply to every SDK. Rules about one language, one docs tool or one repo's layout belong in that repo:
+
+- How the repo pulls public doc comments out of source code for `doc-comments.ini`.
+- Per-path exceptions, such as migration guides.
+- The repo's private sibling repositories, which release notes must not link.
+
+### Turning a rule off for a passage
+
+```markdown
+<!-- vale SDKDocs.ServerLimits = NO -->
+The client splits uploads into 4 MB chunks.
+<!-- vale SDKDocs.ServerLimits = YES -->
+```
+
+## Developing
+
+You need Vale at the version CI pins (see `VALE_VERSION` in [`.github/workflows/check.yml`](.github/workflows/check.yml)), Python 3.9 or later, and `zip`.
+
+```bash
+scripts/verify.sh
+```
+
+That runs everything CI runs:
+
+- `scripts/check_fixtures.py`: every `fixtures/<Style>/good*.md` raises no alert at any level, and every `bad*.md` raises exactly the rules in its `<!-- expect: ... -->` comment. Every rule must appear in at least one bad fixture. Each fixture runs through the real `vale/*.ini` from a clean consumer layout; a subfolder such as `fixtures/SDKDocs/doc-comments/` runs through the ini of the same name.
+- `scripts/check_package.py`: builds the zip with `scripts/package.sh`, serves it locally, and checks that each ini syncs from it and lints correctly.
+- `scripts/check_public.sh`: scans the tree for content that must not be public. Names this repo can't list go in a file outside it, passed as `PUBLIC_SCAN_DENYLIST`.
+
+A new or changed rule needs a bad fixture that proves it fires and a good fixture that proves it stays quiet, in the same change.
+
+## Versioning
+
+Releases follow semantic versioning. A version tag (`v1.2.3`) runs [`release.yml`](.github/workflows/release.yml), which verifies the styles, builds `SDKStyleguide.zip` and attaches it to the GitHub release. Update the `Packages` lines in `vale/*.ini` to the new tag before tagging; the release fails otherwise.
+
+- **Major.** A change that can fail a consumer's CI on text that passed before: a new `error` rule, a tightened error limit, or a renamed or removed rule.
+- **Minor.** A new `warning` or `suggestion` rule, a new surface, or a looser limit.
+- **Patch.** Fixes to false positives, messages and docs.
 
 ## License
 

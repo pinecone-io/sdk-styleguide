@@ -1,0 +1,33 @@
+extends: existence
+message: "'%s' reads as machine-written. Use a plain word or a specific fact."
+level: suggestion
+ignorecase: true
+tokens:
+  - additionally
+  - crucial
+  - delve
+  - delves
+  - delving
+  - enduring
+  - enhance
+  - enhances
+  - fostering
+  - garner
+  - garnered
+  - interplay
+  - intricate
+  - intricacies
+  - landscape
+  - meticulous
+  - meticulously
+  - pivotal
+  - realm
+  - seamless
+  - seamlessly
+  - showcase
+  - showcases
+  - showcasing
+  - tapestry
+  - testament
+  - vibrant
+  - groundbreaking

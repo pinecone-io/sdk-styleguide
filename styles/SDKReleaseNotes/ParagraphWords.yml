@@ -1,0 +1,6 @@
+extends: occurrence
+message: "This paragraph is over 120 words. Cut it to the explanation a reader needs, and link the docs for the rest."
+level: error
+scope: paragraph
+max: 120
+token: '\b[\w'']+\b'

@@ -1,0 +1,16 @@
+extends: existence
+message: "'%s' inflates the point. Say what happened or what the code does."
+level: warning
+ignorecase: true
+tokens:
+  - 'pivotal moment'
+  - '(a|is a|stands as a) testament to'
+  - '(evolving|ever-changing|ever-evolving|shifting|changing) landscape'
+  - 'set(s|ting)? the stage for'
+  - 'pav(e|es|ed|ing) the way for'
+  - 'indelible mark'
+  - 'deeply rooted'
+  - 'play(s|ed|ing)? an? (vital|crucial|key|pivotal|significant|important) role'
+  - 'despite (these|its|the|many|numerous|some) challenges'
+  - 'continues to thrive'
+  - "in today's (fast-paced|digital|modern|ever-changing) world"

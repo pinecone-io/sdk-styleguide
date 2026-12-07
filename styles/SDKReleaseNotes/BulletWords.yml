@@ -1,0 +1,6 @@
+extends: occurrence
+message: "This bullet is over 90 words. Split it, nest the details under it, or move them to the docs and link there."
+level: error
+scope: list
+max: 90
+token: '\b[\w'']+\b'

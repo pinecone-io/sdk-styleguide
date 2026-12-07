@@ -1,0 +1,6 @@
+extends: occurrence
+message: "This bullet is over 50 words. Keep one change per bullet; nest the details or link the docs."
+level: warning
+scope: list
+max: 50
+token: '\b[\w'']+\b'

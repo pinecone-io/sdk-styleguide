@@ -1,0 +1,17 @@
+extends: existence
+message: "'%s' props up a weak word. Use a stronger word, or give the number."
+level: suggestion
+ignorecase: true
+tokens:
+  - 'very'
+  - 'really'
+  - 'extremely'
+  - 'incredibly'
+  - 'significantly'
+  - 'dramatically'
+  - 'drastically'
+  - 'hugely'
+  - 'vastly'
+  - 'tremendously'
+  - 'truly'
+  - 'insanely'

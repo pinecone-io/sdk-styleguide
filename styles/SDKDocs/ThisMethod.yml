@@ -1,0 +1,6 @@
+extends: existence
+message: "Cut '%s'. A doc comment sits on the thing it describes; start with what it does."
+level: suggestion
+ignorecase: true
+tokens:
+  - 'this (method|function|class|property|module|constructor)'

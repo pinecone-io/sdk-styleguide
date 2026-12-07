@@ -1,0 +1,7 @@
+extends: existence
+message: "'%s' tacks a vague result onto the sentence. Cut it, or state the result as its own sentence."
+level: suggestion
+ignorecase: true
+nonword: true
+tokens:
+  - ',\s(highlighting|underscoring|emphasizing|emphasising|showcasing|reflecting|fostering|cementing|solidifying|symbolizing|ensuring|paving the way)\b'

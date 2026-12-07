@@ -1,0 +1,8 @@
+extends: existence
+message: "'%s' names a topic, not a claim. Say what goes wrong and its consequence."
+level: warning
+scope: heading.h1
+ignorecase: true
+nonword: true
+tokens:
+  - '^\s*(investigate|look into|consider|explore|discuss|revisit|think about|thoughts on|question about|questions about|issue with|issues with|problem with|problems with|bug in|improvements? to|clean ?up|misc|various)\b'
