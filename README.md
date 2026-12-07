@@ -30,11 +30,13 @@ Each style's README lists its rules, levels and examples. Only `error` fails a V
    | Docs and READMEs | `docs.ini` | `SDKProse, SDKDocs` |
    | Doc comments, after your tooling extracts them | `doc-comments.ini` | `SDKProse, SDKDocs` |
 
-2. Set the version in each file's `Packages` line to the release you want. Pin a tag; don't track `latest`:
+2. Point each file's `Packages` line at the archive of the commit you want, by its full SHA:
 
    ```ini
-   Packages = https://github.com/pinecone-io/sdk-styleguide/releases/download/v0.1.0/SDKStyleguide.zip
+   Packages = https://github.com/pinecone-io/sdk-styleguide/archive/<full-sha>.zip
    ```
+
+   Use the full 40-character SHA, not a branch name; a branch's archive changes under you. A tagged release's zip also works, if one exists for the version you want: `https://github.com/pinecone-io/sdk-styleguide/releases/download/vX.Y.Z/SDKStyleguide.zip`.
 
 3. Download the styles into `.vale/styles/`:
 
@@ -87,7 +89,7 @@ scripts/verify.sh
 That runs everything CI runs:
 
 - `scripts/check_fixtures.py`: every `fixtures/<Style>/good*.md` raises no alert at any level, and every `bad*.md` raises exactly the rules in its `<!-- expect: ... -->` comment. Every rule must appear in at least one bad fixture. Each fixture runs through the real `vale/*.ini` from a clean consumer layout; a subfolder such as `fixtures/SDKDocs/doc-comments/` runs through the ini of the same name.
-- `scripts/check_package.py`: builds the zip with `scripts/package.sh`, serves it locally, and checks that each ini syncs from it and lints correctly.
+- `scripts/check_package.py`: builds the release zip with `scripts/package.sh` and a zip laid out like GitHub's archive of a commit, serves both locally, and checks that each ini syncs from each and lints correctly.
 - `scripts/test_check_pr_format.py`: tests for the PR format check below.
 - `scripts/check_public.sh`: scans the tree for content that must not be public. Names this repo can't list go in a file outside it, passed as `PUBLIC_SCAN_DENYLIST`. An invalid pattern in that file fails the scan. `scripts/test_check_public.sh` tests the scan itself in a throwaway repo.
 

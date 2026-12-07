@@ -3,7 +3,8 @@
 #   1. Vale is the version CI pins, and every workflow pins the same one.
 #   2. Fixtures: every rule fires on a bad fixture, good fixtures stay clean,
 #      run through each vale/*.ini from a clean consumer layout.
-#   3. Package: the release zip builds, and each ini syncs from it.
+#   3. Package: the release zip builds, and each ini syncs from it and from a
+#      commit archive.
 #   4. This repo's own docs pass the docs surface.
 #   5. The PR format check's own tests.
 #   6. Public content: the scan's own tests pass, then nothing private is

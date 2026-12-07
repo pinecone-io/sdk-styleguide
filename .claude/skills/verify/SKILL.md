@@ -39,9 +39,9 @@ Pass: the last line is `N fixtures checked, 0 failures`. Each `good*.md` raises 
 python3 -I scripts/check_package.py            # the release adds --tag vX.Y.Z
 ```
 
-Builds `SDKStyleguide.zip` with `scripts/package.sh`, as the release workflow does. Then, for each `vale/*.ini`, it creates a clean consumer repo with a local style of its own, runs `vale sync` against the zip on localhost, and lints that surface's fixtures.
+Builds `SDKStyleguide.zip` with `scripts/package.sh`, as the release workflow does, and a second zip laid out like GitHub's archive of a commit (`archive/<sha>.zip`, the whole tree under `sdk-styleguide-<sha>/`), which is how most consumers pin. Then, for each `vale/*.ini` and each zip, it creates a clean consumer repo with a local style of its own, runs `vale sync` against the zip on localhost, and lints that surface's fixtures.
 
-Pass: one `synced the five shared styles, kept LocalRules, fixtures behave` line per ini, and no `FAIL`.
+Pass: one `synced the five shared styles, kept LocalRules, fixtures behave` line per ini and zip, and no `FAIL`.
 
 ## 4. This repo's docs
 
