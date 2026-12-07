@@ -2,5 +2,6 @@ extends: existence
 message: "'%s' stands in for an em dash. End the sentence or use a comma."
 level: suggestion
 nonword: true
+# TSDoc and JSDoc separate a tag's name from its description with ' - '.
 tokens:
-  - '(?<=\w) (–|--|-) (?=\w)'
+  - '(?<!@(param|typeParam|template|property|prop)\s+[\w.$\[\]]+)(?<=\w) (–|--|-) (?=\w)'

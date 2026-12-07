@@ -1,0 +1,7 @@
+extends: existence
+message: "'%s' is a repository path. It renders as dead text on the published reference; link the guide or the symbol instead."
+level: warning
+scope: raw
+nonword: true
+tokens:
+  - '(?<![\w/:.@-])(?:[\w-]+/)+[\w.-]+\.(py|pyi|ts|tsx|js|mjs|cjs|go|rs|java|kt|rb|cs|proto)\b'

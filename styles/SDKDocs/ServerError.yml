@@ -1,0 +1,9 @@
+extends: existence
+message: "'%s' describes what the server does after a failure. That changes with the server; say what the SDK does, such as which exception it raises or whether it retries."
+level: warning
+ignorecase: true
+tokens:
+  - '(on|after|following) an? (5\d\d|5xx|server error|server failure|timeout)[^.;]{0,80}\b(may|might|could|still|keeps?|continues?|possibly)\b'
+  - 'even (if|when|though) the (request|call) (fails|failed|errors|returns an error|times out)'
+  - 'if the (server|service|API) (crashes|panics|times out)'
+  - 'the (server|service) (crashes|panics|falls over)'

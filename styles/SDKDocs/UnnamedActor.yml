@@ -1,0 +1,6 @@
+extends: existence
+message: "'%s' hides which side acts. Name it: 'the client validates the filter' or 'the server rejects the filter'."
+level: suggestion
+ignorecase: true
+tokens:
+  - '(is|are|was|were|gets|get) (validated|checked|rejected|retried|batched|chunked|truncated|normalized|normalised|coerced|dropped|ignored|discarded)(?! by\b)'

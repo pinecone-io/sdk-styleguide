@@ -1,0 +1,10 @@
+extends: existence
+message: "'%s' is true of every call. Cut the entry and link the error-handling guide once from the type's doc; keep only errors this method raises for its own reasons."
+level: warning
+ignorecase: true
+tokens:
+  - 'if (the|a|an|any) (request|call|API call|HTTP request|network request) fails'
+  - 'on (any|a|an) (network|connection|transport|unexpected|unknown) (error|failure)'
+  - 'if (there is|there''s) an? (unexpected|unknown|network|connection|API) error'
+  - 'if an? (unexpected|unknown) error occurs'
+  - 'if the API returns an error'

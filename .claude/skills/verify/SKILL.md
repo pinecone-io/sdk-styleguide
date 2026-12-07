@@ -29,7 +29,7 @@ Pass: it prints the `VALE_VERSION` in `.github/workflows/check.yml` (currently 3
 python3 -I scripts/check_fixtures.py
 ```
 
-Runs each `fixtures/<Style>/*.md` through that surface's `vale/*.ini`, copied into a fresh temporary repo layout (`SDKProse` alone for its own fixtures). A YAML file that doesn't parse makes Vale exit 2, which fails here.
+Runs each `fixtures/<Style>/*.md` through that surface's `vale/*.ini`, copied into a fresh temporary repo layout (`SDKProse` alone for its own fixtures). A subfolder such as `fixtures/SDKDocs/doc-comments/` runs through the ini of the same name. A YAML file that doesn't parse makes Vale exit 2, which fails here.
 
 Pass: the last line is `N fixtures checked, 0 failures`. Each `good*.md` raises no alert at any level. Each `bad*.md` raises exactly the rules in its `<!-- expect: ... -->` comment, and every rule in every style is expected by some bad fixture.
 

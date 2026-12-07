@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
 """Run Vale on every fixture through the ini a consuming repo would copy.
 
-For each style, fixtures/<Style>/good*.md must raise no alert at any level, and
-each fixtures/<Style>/bad*.md must raise exactly the rules its expect comment
+For each style, every fixtures/<Style>/good*.md must raise no alert at any level,
+and every fixtures/<Style>/bad*.md must raise exactly the rules its expect comment
 names:
 
     <!-- expect: SDKProse.EmDash SDKProse.Hype -->
 
-Every rule in styles/<Style>/ must be expected by at least one bad fixture in
-fixtures/<Style>/.
+Fixtures directly in fixtures/<Style>/ run through that style's surface ini.
+Fixtures in fixtures/<Style>/<name>/ run through vale/<name>.ini, for a style
+used by more than one surface. Every rule in styles/<Style>/ must be expected
+by at least one bad fixture of that style.
 
 Each run happens in a fresh temporary directory laid out like an adopting repo
 (.vale/<surface>.ini and .vale/styles/), so this also proves the ini files work
@@ -40,12 +42,11 @@ BASE_ONLY_INI = "StylesPath = styles\nMinAlertLevel = suggestion\n\n[*.md]\nBase
 EXPECT = re.compile(r"<!--\s*expect:\s*(.*?)\s*-->", re.S)
 
 
-def consumer(tmp: Path, style: str) -> Path:
+def consumer(tmp: Path, ini: "str | None") -> Path:
     """Lay out a clean consumer repo in tmp and return its config path."""
     vale_dir = tmp / ".vale"
     vale_dir.mkdir()
     shutil.copytree(STYLES, vale_dir / "styles")
-    ini = SURFACE_INI[style]
     if ini is None:
         config = vale_dir / "base.ini"
         config.write_text(BASE_ONLY_INI)
@@ -80,47 +81,63 @@ def main() -> int:
             continue
         rules = {f"{style}.{p.stem}" for p in style_dir.glob("*.yml")}
         fixture_dir = FIXTURES / style
-        goods = sorted(fixture_dir.glob("good*.md"))
-        bads = sorted(fixture_dir.glob("bad*.md"))
-        if not goods or not bads:
-            failures.append(f"{style}: needs at least one good*.md and one bad*.md in fixtures/{style}/")
+        surfaces = [(fixture_dir, SURFACE_INI[style])]
+        surfaces += [(d, f"{d.name}.ini") for d in sorted(fixture_dir.iterdir()) if d.is_dir()]
         covered: set[str] = set()
-        with tempfile.TemporaryDirectory() as tmp:
-            config = consumer(Path(tmp), style)
-            for fixture in goods + bads:
-                checked += 1
-                name = fixture.relative_to(ROOT)
-                try:
-                    alerts = fired(config, fixture)
-                except RuntimeError as exc:
-                    failures.append(f"{name}: {exc}")
-                    continue
-                got = {a.split(":", 1)[1] for a in alerts}
-                if fixture in goods:
-                    if alerts:
-                        failures.append(f"{name}: expected no alerts, got {', '.join(sorted(alerts))}")
-                    continue
-                m = EXPECT.search(fixture.read_text())
-                if not m:
-                    failures.append(f"{name}: missing <!-- expect: ... --> comment")
-                    continue
-                want = set(m.group(1).split())
-                covered |= want
-                if got != want:
-                    detail = []
-                    if want - got:
-                        detail.append(f"did not fire: {' '.join(sorted(want - got))}")
-                    if got - want:
-                        detail.append(f"fired unexpectedly: {' '.join(sorted(got - want))}")
-                    failures.append(f"{name}: {'; '.join(detail)}")
+        n_good = n_bad = 0
+        for surface_dir, ini in surfaces:
+            if ini is not None and not (ROOT / "vale" / ini).is_file():
+                failures.append(f"{surface_dir.relative_to(ROOT)}: no vale/{ini} for these fixtures")
+                continue
+            goods = sorted(surface_dir.glob("good*.md"))
+            bads = sorted(surface_dir.glob("bad*.md"))
+            n_good += len(goods)
+            n_bad += len(bads)
+            if not goods or not bads:
+                failures.append(f"{surface_dir.relative_to(ROOT)}: needs at least one good*.md and one bad*.md fixture")
+            covered |= check_surface(ini, goods, bads, failures)
         uncovered = rules - covered
         if uncovered:
             failures.append(f"{style}: rules no bad fixture expects: {' '.join(sorted(uncovered))}")
-        print(f"{style}: {len(rules)} rules, {len(goods)} good and {len(bads)} bad fixtures")
+        checked += n_good + n_bad
+        print(f"{style}: {len(rules)} rules, {n_good} good and {n_bad} bad fixtures")
     for failure in failures:
         print(f"FAIL {failure}")
     print(f"{checked} fixtures checked, {len(failures)} failures")
     return 1 if failures else 0
+
+
+def check_surface(ini: "str | None", goods: list, bads: list, failures: list) -> set:
+    """Run one surface's fixtures through its ini; return the rules the bad ones expect."""
+    covered: set = set()
+    with tempfile.TemporaryDirectory() as tmp:
+        config = consumer(Path(tmp), ini)
+        for fixture in goods + bads:
+            name = fixture.relative_to(ROOT)
+            try:
+                alerts = fired(config, fixture)
+            except RuntimeError as exc:
+                failures.append(f"{name}: {exc}")
+                continue
+            got = {a.split(":", 1)[1] for a in alerts}
+            if fixture in goods:
+                if alerts:
+                    failures.append(f"{name}: expected no alerts, got {', '.join(sorted(alerts))}")
+                continue
+            m = EXPECT.search(fixture.read_text())
+            if not m:
+                failures.append(f"{name}: missing <!-- expect: ... --> comment")
+                continue
+            want = set(m.group(1).split())
+            covered |= want
+            if got != want:
+                detail = []
+                if want - got:
+                    detail.append(f"did not fire: {' '.join(sorted(want - got))}")
+                if got - want:
+                    detail.append(f"fired unexpectedly: {' '.join(sorted(got - want))}")
+                failures.append(f"{name}: {'; '.join(detail)}")
+    return covered
 
 
 if __name__ == "__main__":

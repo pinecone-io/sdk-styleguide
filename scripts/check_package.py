@@ -29,11 +29,13 @@ URL = re.compile(
     r"^Packages = (https://github\.com/pinecone-io/sdk-styleguide/releases/download/(v\d+\.\d+\.\d+)/SDKStyleguide\.zip)$",
     re.M,
 )
-SURFACE_STYLE = {
+# ini -> the fixtures folder that exercises it.
+SURFACE_FIXTURES = {
     "pr-description.ini": "SDKPullRequest",
     "issue.ini": "SDKIssue",
     "release-notes.ini": "SDKReleaseNotes",
     "docs.ini": "SDKDocs",
+    "doc-comments.ini": "SDKDocs/doc-comments",
 }
 
 
@@ -55,7 +57,7 @@ def main() -> int:
             failures.append(f"vale/{ini.name}: no Packages line with the release asset URL")
             continue
         versions[ini.name] = m.group(2)
-        if ini.name not in SURFACE_STYLE:
+        if ini.name not in SURFACE_FIXTURES:
             failures.append(f"vale/{ini.name}: not mapped to a style in scripts/check_package.py")
     if len(set(versions.values())) > 1:
         failures.append(f"vale/*.ini point at different versions: {versions}")
@@ -78,8 +80,8 @@ def main() -> int:
         local_url = f"http://127.0.0.1:{server.server_address[1]}/SDKStyleguide.zip"
         try:
             for ini in inis:
-                style = SURFACE_STYLE.get(ini.name)
-                if style is None:
+                fixtures_rel = SURFACE_FIXTURES.get(ini.name)
+                if fixtures_rel is None:
                     continue
                 repo = tmp_path / ini.stem
                 local = repo / ".vale" / "styles" / "LocalRules"
@@ -98,10 +100,11 @@ def main() -> int:
                 if missing:
                     failures.append(f"{ini.name}: after sync, styles missing: {' '.join(missing)}")
                     continue
-                fixtures = ROOT / "fixtures" / style
-                good = vale(config, "--output=line", str(fixtures / "good.md"))
+                fixtures = ROOT / "fixtures" / fixtures_rel
+                good_file = sorted(fixtures.glob("good*.md"))[0]
+                good = vale(config, "--output=line", str(good_file))
                 if good.returncode != 0 or good.stdout.strip():
-                    failures.append(f"{ini.name}: good.md raised alerts after sync: {good.stdout.strip()[:300]}")
+                    failures.append(f"{ini.name}: {good_file.name} raised alerts after sync: {good.stdout.strip()[:300]}")
                 bad = sorted(fixtures.glob("bad*.md"))[0]
                 result = vale(config, "--output=line", str(bad))
                 if not result.stdout.strip():

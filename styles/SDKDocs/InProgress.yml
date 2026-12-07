@@ -1,0 +1,15 @@
+extends: existence
+message: "'%s' describes work in progress or a rollout. Document what the SDK does now; track the rest in an issue."
+level: warning
+ignorecase: true
+tokens:
+  - '(is|are) being (worked on|fixed|rolled out|addressed|investigated)'
+  - 'a fix is (planned|underway|pending|coming)'
+  - 'pending (a |the )?(server|backend|API|platform) (fix|change|update)'
+  - 'until (the )?(server|backend|API|platform) (is|gets) (fixed|updated|changed)'
+  - 'rolling out'
+  - '(rolled|roll) out to'
+  - 'gradual(ly)? roll-?out'
+  - 'enabled for (some|select|certain|a subset of) (projects|organizations|users|customers|accounts)'
+  - 'temporary workaround'
+  - 'as a workaround (for|until)'

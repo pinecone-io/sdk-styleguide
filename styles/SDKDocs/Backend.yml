@@ -12,3 +12,7 @@ tokens:
   - 'additionalProperties'
   - 'deny_unknown_fields'
   - 'x-enum'
+  - '(GET|POST|PUT|PATCH|DELETE) /[\w{}/.-]+'
+  - '(HTTP|API|server) routes?'
+  - '(request|route|server) handlers?'
+  - 'deseriali[sz](e|es|ed|ing) (into|to)'

@@ -1,0 +1,9 @@
+extends: existence
+message: "'%s' tells readers a limit can be changed. Name the constraint and the error; leave quota changes to the sales and support pages."
+level: warning
+ignorecase: true
+tokens:
+  - 'unless (the |your )?(project''s |organization''s )?(quota|limit)s? (was|were|has been|have been|is|are) (raised|increased|adjusted|changed)'
+  - '(contact|ask|email|reach) (support|sales|us|your account team) to (raise|increase|adjust|change|lift)'
+  - 'can be (raised|increased|adjusted|lifted) (on|by|upon) request'
+  - '(higher|custom|increased) (limits?|quotas?) (are|is) available'

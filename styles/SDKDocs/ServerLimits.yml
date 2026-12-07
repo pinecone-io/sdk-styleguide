@@ -8,3 +8,5 @@ tokens:
   - '\d[\d,]*\s?(requests|queries|reads|writes|operations|calls) (per|a|an) (second|minute|hour)'
   - '\d[\d,]*\s?(RPS|QPS)'
   - '[Tt]akes about (a|one|\d+) (second|minute)s?'
+  - '(up to|at most|a maximum of|maximum of|no more than|a limit of|limited to) \d[\d,]*\s?(indexes|namespaces|projects|collections|backups|API keys|keys|tags|records|vectors|dimensions|characters|bytes|requests|items|fields|results|pages)'
+  - '\d[\d,]* (indexes|namespaces|collections|backups|API keys|projects|assistants) per (project|organization|org|index)'

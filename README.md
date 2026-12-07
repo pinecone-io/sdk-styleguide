@@ -12,7 +12,7 @@ A repository pulls these styles as a Vale package and adds its own rules, such a
 | [`SDKPullRequest`](styles/SDKPullRequest/README.md) | Pull request descriptions. Error-level limits on paragraphs, sentences, bullets, headings and table cells. | 8 |
 | [`SDKIssue`](styles/SDKIssue/README.md) | GitHub issues. Title length and form, narration from the session that wrote it, bare references, unbacked claims, a prose budget. | 15 |
 | [`SDKReleaseNotes`](styles/SDKReleaseNotes/README.md) | Release bodies. Vague changes, PR numbers, promises, process narration, and length limits. | 19 |
-| [`SDKDocs`](styles/SDKDocs/README.md) | Guides, READMEs and doc comments. Server limits, status numbers, server internals, and time-anchored wording. | 7 |
+| [`SDKDocs`](styles/SDKDocs/README.md) | Guides, READMEs and doc comments. Server limits, status numbers, server internals, work in progress, time-anchored wording, and doc-comment voice. | 14 |
 
 Each style's README lists its rules, levels and examples. Only `error` fails a Vale run.
 
@@ -28,6 +28,7 @@ Each style's README lists its rules, levels and examples. Only `error` fails a V
    | Issues | `issue.ini` | `SDKProse, SDKIssue` |
    | Release notes | `release-notes.ini` | `SDKProse, SDKReleaseNotes` |
    | Docs and READMEs | `docs.ini` | `SDKProse, SDKDocs` |
+   | Doc comments, after your tooling extracts them | `doc-comments.ini` | `SDKProse, SDKDocs` |
 
 2. Set the version in each file's `Packages` line to the release you want. Pin a tag; don't track `latest`:
 
@@ -63,7 +64,7 @@ BasedOnStyles = SDKProse, SDKDocs, PythonSDK
 
 `vale sync` leaves that folder alone. Keep rules here only when they apply to every SDK. Rules about one language, one docs tool or one repo's layout belong in that repo:
 
-- How the repo pulls doc comments out of source code.
+- How the repo pulls public doc comments out of source code for `doc-comments.ini`.
 - Per-path exceptions, such as migration guides.
 - The repo's private sibling repositories, which release notes must not link.
 
@@ -85,7 +86,7 @@ scripts/verify.sh
 
 That runs everything CI runs:
 
-- `scripts/check_fixtures.py`: every `fixtures/<Style>/good*.md` raises no alert at any level, and every `bad*.md` raises exactly the rules in its `<!-- expect: ... -->` comment. Every rule must appear in at least one bad fixture. Each fixture runs through the real `vale/*.ini` from a clean consumer layout.
+- `scripts/check_fixtures.py`: every `fixtures/<Style>/good*.md` raises no alert at any level, and every `bad*.md` raises exactly the rules in its `<!-- expect: ... -->` comment. Every rule must appear in at least one bad fixture. Each fixture runs through the real `vale/*.ini` from a clean consumer layout; a subfolder such as `fixtures/SDKDocs/doc-comments/` runs through the ini of the same name.
 - `scripts/check_package.py`: builds the zip with `scripts/package.sh`, serves it locally, and checks that each ini syncs from it and lints correctly.
 - `scripts/check_public.sh`: scans the tree for content that must not be public. Names this repo can't list go in a file outside it, passed as `PUBLIC_SCAN_DENYLIST`.
 
