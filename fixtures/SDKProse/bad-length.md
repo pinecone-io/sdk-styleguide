@@ -7,4 +7,4 @@ The client sends one request. It waits for the reply. It checks the status. It r
 
 - First sentence here. Second sentence here. Third sentence here. Fourth sentence here.
 
-The call accepts three shapes: a list of tuples; a list of dicts; a list of record objects; or a pandas frame.
+The call accepts three shapes: a list of tuples; a list of dicts; or a pandas frame.

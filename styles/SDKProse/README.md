@@ -16,7 +16,7 @@ Only `error` fails a Vale run. `warning` asks you to look again. `suggestion` sh
 | `SentenceLength` | warning | A sentence over 35 words |
 | `ParagraphLength` | warning | A paragraph of more than 3 sentences |
 | `BulletSentences` | warning | A bullet of more than 3 sentences |
-| `InlineList` | warning | A sentence with 3 or more semicolons, which is a list written as prose |
+| `InlineList` | warning | A sentence with 2 or more semicolons, which is a list of 3 or more items written as prose |
 | `HeadingCase` | warning | A heading not in sentence case, such as `Configure The Client` |
 | `HeadingPunctuation` | error | A heading that ends in `.`, `:`, `;`, `!` or `,` |
 

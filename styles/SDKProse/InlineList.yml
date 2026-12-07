@@ -2,5 +2,5 @@ extends: occurrence
 message: "This sentence strings three or more items together with semicolons. Make them a bulleted list."
 level: warning
 scope: sentence
-max: 2
+max: 1
 token: ';'
