@@ -23,7 +23,7 @@ vale --config .vale/issue.ini issue.md
 | `NotApplicable` | error | A section whose whole content is `N/A` or `None`. Drop the section. |
 | `TranscriptVoice` | warning | Narration from the session that wrote it: `sub-agent`, `orchestrator`, `the same run`, `wave 2`, `parked for`, `the user asked` |
 | `RelativeTime` | warning | `yesterday`, `this morning`, `last week`. Give the date. |
-| `UnglossedReference` | warning | A bare `#123`. Add what it is about: `#123 (PATCH semantics are unsettled)`. |
+| `UnglossedReference` | warning | A bare `#123`, including one in parentheses such as `(#123)`. Add what it is about: `#123 (PATCH semantics are unsettled)`. |
 | `UnbackedClaim` | warning | `fully verified`, `confirmed working`, `works as expected` with no command or output beside it |
 | `ProseBudget` | warning | More than 350 words of paragraphs and bullets. Code, tables and headings don't count. |
 
