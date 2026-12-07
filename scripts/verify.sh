@@ -1,17 +1,31 @@
 #!/usr/bin/env bash
 # Run every check this repo has, cheapest first. CI runs this same script.
-#   1. Vale is the version CI pins.
+#   1. Vale is the version CI pins, and every workflow pins the same one.
 #   2. Fixtures: every rule fires on a bad fixture, good fixtures stay clean,
 #      run through each vale/*.ini from a clean consumer layout.
 #   3. Package: the release zip builds, and each ini syncs from it.
 #   4. This repo's own docs pass the docs surface.
-#   5. Public content: nothing private in the tree.
+#   5. The PR format check's own tests.
+#   6. Public content: nothing private in the tree.
 # Pass --tag vX.Y.Z (the release workflow does) to require the ini files to
 # point at that release.
+#
+# Pass --pr-body FILE, and optionally --pr-title TITLE, to run only the two
+# pull request checks on a description you are about to post:
+#   scripts/verify.sh --pr-body pr-body.md --pr-title "docs: fix a typo"
 set -uo pipefail
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 tag_args=()
-[ "${1:-}" = "--tag" ] && tag_args=(--tag "$2")
+pr_body=""
+pr_title=()
+while [ $# -gt 0 ]; do
+  case $1 in
+    --tag) tag_args=(--tag "$2"); shift 2 ;;
+    --pr-body) pr_body=$2; shift 2 ;;
+    --pr-title) pr_title=(--title "$2"); shift 2 ;;
+    *) echo "unknown argument: $1" >&2; exit 2 ;;
+  esac
+done
 status=0
 results=()
 
@@ -24,6 +38,13 @@ step() {
 pinned=$(sed -n 's/^ *VALE_VERSION: "\(.*\)"$/\1/p' "$root/.github/workflows/check.yml")
 installed=$(vale --version 2>/dev/null | awk '{print $NF}')
 check_vale() {
+  local pins
+  pins=$(sed -nE 's/^ *VALE_(VERSION|SHA256): "(.*)"$/\1 \2/p' "$root"/.github/workflows/*.yml | sort -u)
+  if [ "$(grep -c '^VERSION' <<< "$pins")" -ne 1 ] || [ "$(grep -c '^SHA256' <<< "$pins")" -ne 1 ]; then
+    echo "the workflows pin different Vale versions or checksums:"
+    grep -HE 'VALE_(VERSION|SHA256):' "$root"/.github/workflows/*.yml
+    return 1
+  fi
   echo "pinned $pinned, installed ${installed:-none}"
   [ -n "$pinned" ] && [ "$pinned" = "$installed" ]
 }
@@ -41,6 +62,20 @@ lint_own_docs() {
   return $rc
 }
 
+if [ -n "$pr_body" ]; then
+  step "PR title and description" python3 -I "$root/scripts/check_pr_format.py" ${pr_title[@]+"${pr_title[@]}"} "$pr_body"
+  step "Vale $pinned installed" check_vale
+  if [ "$pinned" = "$installed" ]; then
+    step "PR description prose (Vale)" "$root/scripts/lint_pr_description.sh" "$pr_body"
+  else
+    results+=("skip  PR description prose (needs Vale $pinned)")
+  fi
+  [ ${#pr_title[@]} -gt 0 ] || results+=("note  title not checked; pass --pr-title")
+  echo
+  printf '%s\n' "${results[@]}"
+  exit $status
+fi
+
 step "Vale $pinned installed" check_vale
 if [ "$pinned" = "$installed" ]; then
   step "fixtures" python3 -I "$root/scripts/check_fixtures.py"
@@ -49,6 +84,7 @@ if [ "$pinned" = "$installed" ]; then
 else
   results+=("skip  fixtures, package, own docs (each needs Vale $pinned)")
 fi
+step "PR format check tests" python3 -I "$root/scripts/test_check_pr_format.py"
 step "public content" "$root/scripts/check_public.sh"
 
 echo

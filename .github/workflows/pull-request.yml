@@ -1,0 +1,67 @@
+name: Pull request
+
+# Holds this repo's own pull requests to the format and prose rules it ships.
+# - PR title and description: scripts/check_pr_format.py.
+# - PR description prose (Vale): scripts/lint_pr_description.sh, with the
+#   styles from the checked-out tree, so a PR that changes a rule is judged by
+#   the rule it proposes.
+# Editing the title or description reruns both. The repo is public: the title
+# and body are untrusted, so they are read from the event payload file and
+# never placed in a command line.
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pull-request-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  format:
+    name: PR title and description
+    if: github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Check the PR title and description
+        run: python3 -I scripts/check_pr_format.py --event "${GITHUB_EVENT_PATH}"
+
+  prose:
+    name: PR description prose (Vale)
+    if: github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      # Keep in step with check.yml; scripts/verify.sh fails if they differ.
+      VALE_VERSION: "3.30.0"
+      VALE_SHA256: "7405d6da97dc2484650a96fefad003f844ff968def2d7a816e6953f001ab4819"
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Install Vale
+        run: |
+          set -euo pipefail
+          tarball="vale_${VALE_VERSION}_Linux_64-bit.tar.gz"
+          curl -fsSL -o "${RUNNER_TEMP}/${tarball}" \
+            "https://github.com/vale-cli/vale/releases/download/v${VALE_VERSION}/${tarball}"
+          echo "${VALE_SHA256}  ${RUNNER_TEMP}/${tarball}" | sha256sum -c -
+          mkdir -p "${RUNNER_TEMP}/vale"
+          tar -xzf "${RUNNER_TEMP}/${tarball}" -C "${RUNNER_TEMP}/vale" vale
+          echo "${RUNNER_TEMP}/vale" >> "$GITHUB_PATH"
+
+      - name: Vale on the PR description
+        run: |
+          set -euo pipefail
+          body="${RUNNER_TEMP}/pr-description.md"
+          jq -r '.pull_request.body // ""' "${GITHUB_EVENT_PATH}" > "$body"
+          scripts/lint_pr_description.sh "$body"

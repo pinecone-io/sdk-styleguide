@@ -1,6 +1,6 @@
 ---
 name: verify
-description: Prove a change to the shared Vale styles works, with the same checks CI runs, cheapest first - the pinned Vale version, every rule's good and bad fixtures, each ready-to-copy ini from a clean consumer layout, the release zip and a sync from it, and a scan for content that must not be public. Use before claiming a rule, fixture, ini, script or doc change works, passes, or is ready for review or a PR; before committing or pushing; and when asked to lint, run the fixtures, or run the checks.
+description: Prove a change to the shared Vale styles works, with the same checks CI runs, cheapest first - the pinned Vale version, every rule's good and bad fixtures, each ready-to-copy ini from a clean consumer layout, the release zip and a sync from it, and a scan for content that must not be public; also lints a pull request description the way the PR checks do. Use before claiming a rule, fixture, ini, script or doc change works, passes, or is ready for review or a PR; before committing or pushing; and when asked to lint, run the fixtures, or run the checks; and before opening or editing a PR in this repo.
 ---
 
 # Verify a change
@@ -21,7 +21,7 @@ Report what ran and what passed. If a step was skipped, say which and why.
 vale --version
 ```
 
-Pass: it prints the `VALE_VERSION` in `.github/workflows/check.yml` (currently 3.30.0). `verify.sh` skips steps 2 to 4 on a mismatch, because rule behavior differs between versions.
+Pass: it prints the `VALE_VERSION` in `.github/workflows/check.yml` (currently 3.30.0), and every workflow pins the same version and checksum. `verify.sh` skips steps 2 to 4 on a mismatch, because rule behavior differs between versions.
 
 ## 2. Fixtures
 
@@ -47,7 +47,15 @@ Pass: one `synced the five shared styles, kept LocalRules, fixtures behave` line
 
 `verify.sh` lints `README.md`, `WRITING.md` and each `styles/*/README.md` with `vale/docs.ini` at warning level. Pass: no output from Vale.
 
-## 5. Public content
+## 5. PR format check tests
+
+```bash
+python3 -I scripts/test_check_pr_format.py
+```
+
+Unit tests for `scripts/check_pr_format.py`. Pass: the last line is `OK`.
+
+## 6. Public content
 
 ```bash
 PUBLIC_SCAN_DENYLIST=/path/outside/the/repo/denylist.txt scripts/check_public.sh
@@ -56,6 +64,16 @@ PUBLIC_SCAN_DENYLIST=/path/outside/the/repo/denylist.txt scripts/check_public.sh
 Scans every tracked and untracked file for links to `*-internal` repos, PR and issue links, links into private workspaces and password vaults, and committers' names. The deny list holds names the repo can't publish, such as private repo names, internal tools and people, one regex per line. In CI it comes from the `PUBLIC_SCAN_DENYLIST` secret.
 
 Pass: every line starts `ok:`. Without a deny list, that check prints `skipped:`; say so in your report.
+
+## A pull request description
+
+Before you open or edit a PR here, save the title and description and run the two checks the PR runs:
+
+```bash
+scripts/verify.sh --pr-body /tmp/pr-body.md --pr-title "ci: lint pull request descriptions"
+```
+
+This runs only those checks: the house format and Conventional Commits title (`scripts/check_pr_format.py`), then Vale with this tree's `SDKProse` and `SDKPullRequest` through `vale/pr-description.ini` (`scripts/lint_pr_description.sh`). Line numbers count from the top of the description. Pass: `ok` for both. Without `--pr-title` the title is not checked; say so.
 
 ## All of it
 
