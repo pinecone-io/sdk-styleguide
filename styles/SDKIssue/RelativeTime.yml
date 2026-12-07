@@ -1,0 +1,12 @@
+extends: existence
+message: "'%s' is relative to a day the reader can't see. Give the date."
+level: warning
+ignorecase: true
+tokens:
+  - 'yesterday'
+  - 'tomorrow'
+  - '(earlier|later) today'
+  - 'this (morning|afternoon|evening|week)'
+  - 'last (night|week)'
+  - 'an? (few|couple of) (minutes|hours) ago'
+  - 'just now'

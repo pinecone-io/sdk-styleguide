@@ -1,0 +1,6 @@
+extends: existence
+message: "'%s' stands in for an em dash. End the sentence or use a comma."
+level: suggestion
+nonword: true
+tokens:
+  - '(?<=\w) (–|--|-) (?=\w)'

@@ -1,0 +1,11 @@
+extends: existence
+message: "'%s' stacks hedges. Pick one, or say what you know."
+level: warning
+ignorecase: true
+tokens:
+  - '(could|might|may) (potentially|possibly|perhaps)'
+  - 'potentially possibly'
+  - 'it (could|might|may) be argued'
+  - 'it may be (the case )?that'
+  - 'arguably'
+  - 'to some (extent|degree)'

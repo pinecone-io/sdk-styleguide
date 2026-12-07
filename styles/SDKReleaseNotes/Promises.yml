@@ -1,0 +1,14 @@
+extends: existence
+message: "'%s' promises future work. Release notes describe what this version ships; leave roadmap out."
+level: warning
+ignorecase: true
+tokens:
+  - 'will be (fixed|addressed|supported|added|available|exposed|improved)'
+  - 'coming soon'
+  - 'will (soon|eventually)'
+  - 'upcoming'
+  - 'stay tuned'
+  - 'in the (near )?future'
+  - 'going forward'
+  - "(we're|we are|we plan to|we intend to|we hope to) (working on|adding|add|improve|ship|support)"
+  - 'planned for (a )?(later|future|upcoming|next)'

@@ -1,0 +1,27 @@
+extends: existence
+message: "'%s' is marketing. Say what the change lets someone do."
+level: warning
+ignorecase: true
+tokens:
+  - "(we're|we are) (excited|thrilled|delighted|happy|proud|pleased)"
+  - '(excited|thrilled|delighted|proud|pleased) to (announce|introduce|share|release)'
+  - 'game[- ]chang(er|ing)'
+  - 'blazing(ly)?[- ]fast'
+  - 'lightning[- ]fast'
+  - 'supercharge[sd]?'
+  - 'unlocks?'
+  - 'empower(s|ing)?'
+  - 'next[- ]level'
+  - 'cutting[- ]edge'
+  - 'state[- ]of[- ]the[- ]art'
+  - 'revolutionary'
+  - '(world|best)[- ]in[- ]class'
+  - 'world[- ]class'
+  - 'effortless(ly)?'
+  - 'powerful'
+  - 'robust'
+  - 'massive(ly)?'
+  - 'breathtaking'
+  - 'stunning'
+  - 'renowned'
+  - 'must-have'

@@ -1,0 +1,14 @@
+extends: existence
+message: "'%s' wraps up without saying anything. End on the last fact, or cut it."
+level: suggestion
+ignorecase: true
+tokens:
+  - 'the future (looks|is) bright'
+  - 'only time will tell'
+  - 'in conclusion'
+  - 'all in all'
+  - 'to sum up'
+  - 'in summary'
+  - 'the possibilities are endless'
+  - 'exciting times( ahead)?'
+  - 'remains to be seen'

@@ -1,0 +1,13 @@
+extends: existence
+message: "'%s' says nothing a reader can check. Name the change, or the advisory ID, or leave it out."
+level: error
+ignorecase: true
+tokens:
+  - 'various (bug )?fixes'
+  - 'various (security |performance |stability )?(improvements|enhancements|updates|changes)'
+  - '(bug )?fixes and (performance |stability |general )?improvements'
+  - 'minor (bug )?(fixes|improvements|enhancements|tweaks)'
+  - '(general|overall|miscellaneous|misc\.?) (improvements|enhancements|fixes)'
+  - 'security (enhancements|hardening improvements)'
+  - 'stability improvements'
+  - 'under[- ]the[- ]hood (improvements|changes)'

@@ -1,0 +1,19 @@
+extends: existence
+message: "'%s' only makes sense inside the session that wrote it. Cut it, or say it in terms a stranger can resolve: a commit, a URL, a date."
+level: warning
+ignorecase: true
+tokens:
+  - 'sub-?agents?'
+  - 'orchestrator'
+  - 'this (session|conversation|transcript|chat)'
+  - '(earlier|above) in (this|the) (session|conversation|thread|chat)'
+  - 'the (same|first|second|last|previous|next|earlier) run'
+  - 'first live run'
+  - 'wave[- ]?\d+'
+  - 'finding #?\d+'
+  - 'parked for'
+  - 'morning review'
+  - 'the user (asked|wants|wanted|said|requested)'
+  - 'as requested'
+  - 'could not be (attached|linked|added) as'
+  - '(more|less) (interesting|important|severe|serious|urgent) than #\d+'

@@ -1,0 +1,9 @@
+extends: existence
+message: "'%s' reads as a response-time commitment. State what was fixed and which advisory it resolves."
+level: warning
+ignorecase: true
+tokens:
+  - '(patched|fixed|resolved|addressed|remediated|released) (with)?in (\d+|one|two|three|four|five|six|seven|a few|several|hours|days|a day|a week|24|48|72)( (hours?|days?|weeks?|business days?))?'
+  - 'within (\d+|one|two|three|four|five|six|seven|a few|several) (business )?(hours?|days?|weeks?) of (disclosure|the (advisory|report|CVE|disclosure))'
+  - 'same[- ]day (fix|patch|release)'
+  - '(promptly|immediately|quickly) (patched|fixed|addressed)'

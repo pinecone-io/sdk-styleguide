@@ -1,0 +1,6 @@
+extends: occurrence
+message: "This heading is over 10 words. Name the section in a few words; the detail goes underneath."
+level: error
+scope: heading
+max: 10
+token: '\b[\w'']+\b'

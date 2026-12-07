@@ -1,0 +1,20 @@
+extends: existence
+message: "'%s' is a metaphor that sounds technical. Use the concrete word for what you mean."
+level: suggestion
+ignorecase: true
+tokens:
+  - 'substrate'
+  - 'locus'
+  - 'nexus'
+  - 'vantage point'
+  - 'bedrock'
+  - 'paradigms?'
+  - 'gold-?plating'
+  - 'north star'
+  - 'flywheel'
+  - 'endgame'
+  - 'wedg(e|es|ed|ing) (it |them |this |that )?in'
+  - 'evacuat(e|es|ed|ing)'
+  - 'synerg(y|ies|istic)'
+  - 'move the needle'
+  - 'low-hanging fruit'

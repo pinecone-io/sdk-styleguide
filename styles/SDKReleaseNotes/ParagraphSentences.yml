@@ -1,0 +1,6 @@
+extends: occurrence
+message: "This paragraph has more than 7 sentences. Cut it to the explanation a reader needs, and link the docs for the rest."
+level: error
+scope: paragraph
+max: 7
+token: '[^\s.!?][^.!?]*?(?<!\b(?:e\.g|i\.e|etc|vs|approx|cf))[.!?]+(?=\s|$)'

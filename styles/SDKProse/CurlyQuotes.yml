@@ -1,0 +1,6 @@
+extends: existence
+message: "Use straight quotes instead of '%s'. Curly quotes break copy and paste into code."
+level: error
+nonword: true
+tokens:
+  - '[“”‘’]'

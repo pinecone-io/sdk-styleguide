@@ -1,0 +1,6 @@
+extends: occurrence
+message: "This paragraph is over 90 words. Keep it if it is one connected explanation, but tighten it; link the docs for detail."
+level: warning
+scope: paragraph
+max: 90
+token: '\b[\w'']+\b'

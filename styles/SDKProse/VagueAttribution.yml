@@ -1,0 +1,12 @@
+extends: existence
+message: "'%s' cites nobody. Name the source and link it, or cut the claim."
+level: warning
+ignorecase: true
+tokens:
+  - '(some )?experts (say|believe|agree|suggest|argue)'
+  - 'industry (reports|experts|observers)'
+  - 'studies (show|suggest|have shown)'
+  - 'research (shows|suggests|has shown)'
+  - 'some (critics|people|users|developers|observers|customers) (argue|say|believe|feel|report|claim)'
+  - 'it is (widely|generally|commonly) (believed|known|accepted|agreed)'
+  - 'many (believe|argue|would say)'
