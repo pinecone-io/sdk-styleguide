@@ -20,7 +20,7 @@ The call raises an error that names the entry it could not parse.
 
 ## Cause
 
-`client/indexes.py:88` at commit `3f2a9c1` catches the parse error and continues. This may be the only cause; the async client has the same loop.
+`client/indexes.py:88` at commit `3f2a9c1` catches the parse error and continues. This may be the only cause; the async client has the same loop. Its other callers are all unverified.
 
 ## Impact
 

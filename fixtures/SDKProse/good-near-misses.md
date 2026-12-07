@@ -8,7 +8,7 @@ Text close to a rule that must not trigger it.
 - **Lead phrase.** A bold lead that ends in a period is fine.
 - Vale skips the `!=` operator inside code.
 
-You may pass a namespace. The client sends it with each query.
+You may pass a namespace. The client sends it with each query; the server ignores it on reads.
 
 ## What's Changed
 

@@ -3,7 +3,7 @@ message: "'%s' claims a check without showing it. Put the command and its output
 level: warning
 ignorecase: true
 tokens:
-  - 'all [\w-]*verified'
+  - 'all (?!(un|non)-?verified)[\w-]*verified'
   - 'fully (verified|tested|confirmed)'
   - '(verified|confirmed|tested) (locally|manually|end[- ]to[- ]end)'
   - 'confirmed (working|fixed)'

@@ -3,4 +3,4 @@ message: "'%s' is a bare reference. Add what it is about in parentheses, such as
 level: warning
 nonword: true
 tokens:
-  - '(?<![\w/&(\[])#\d+\b(?!\s*[(:])'
+  - '(?<![\w/&\[])#\d+\b(?!\s*[(:])'

@@ -39,9 +39,9 @@ Pass: the last line is `N fixtures checked, 0 failures`. Each `good*.md` raises 
 python3 -I scripts/check_package.py            # the release adds --tag vX.Y.Z
 ```
 
-Builds `SDKStyleguide.zip` with `scripts/package.sh`, as the release workflow does. Then, for each `vale/*.ini`, it creates a clean consumer repo with a local style of its own, runs `vale sync` against the zip on localhost, and lints that surface's fixtures.
+Builds `SDKStyleguide.zip` with `scripts/package.sh`, as the release workflow does, and a second zip laid out like GitHub's archive of a commit (`archive/<sha>.zip`, the whole tree under `sdk-styleguide-<sha>/`), which is how most consumers pin. Then, for each `vale/*.ini` and each zip, it creates a clean consumer repo with a local style of its own, runs `vale sync` against the zip on localhost, and lints that surface's fixtures.
 
-Pass: one `synced the five shared styles, kept LocalRules, fixtures behave` line per ini, and no `FAIL`.
+Pass: one `synced the five shared styles, kept LocalRules, fixtures behave` line per ini and zip, and no `FAIL`.
 
 ## 4. This repo's docs
 
@@ -63,7 +63,9 @@ PUBLIC_SCAN_DENYLIST=/path/outside/the/repo/denylist.txt scripts/check_public.sh
 
 Scans every tracked and untracked file for links to `*-internal` repos, PR and issue links, links into private workspaces and password vaults, and committers' names. The deny list holds names the repo can't publish, such as private repo names, internal tools and people, one regex per line. In CI it comes from the `PUBLIC_SCAN_DENYLIST` secret.
 
-Pass: every line starts `ok:`. Without a deny list, that check prints `skipped:`; say so in your report.
+Pass: every line starts `ok:`. Without a deny list, that check prints `skipped:`; say so in your report. A deny-list pattern that isn't a valid extended regex fails the check, with grep's error.
+
+`verify.sh` first runs `scripts/test_check_public.sh`, which runs the scan in throwaway repos and checks that it passes a clean tree, fails on an invalid pattern, and finds deny-listed text and committer names. Pass: `all public-scan tests passed`.
 
 ## A pull request description
 
