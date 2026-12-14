@@ -121,16 +121,20 @@ def main(argv: "list[str] | None" = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--surface", required=True, choices=surfaces())
     parser.add_argument("--event", type=Path, help="GitHub event payload to read text from")
-    parser.add_argument("--event-text", choices=sorted(EVENT_FILES), help="which text in --event to lint")
+    parser.add_argument("--text-file", type=Path, help="a file holding the text to lint, in place of --event")
+    parser.add_argument("--event-text", choices=sorted(EVENT_FILES), help="which kind of text to lint")
     parser.add_argument("--local-style", type=Path, action="append", default=[], help="a style folder to list last")
     parser.add_argument("--min-alert-level", choices=LEVELS, default="warning")
     parser.add_argument("--fail-level", choices=LEVELS, default="error")
     parser.add_argument("paths", nargs="*", help="files, folders or glob patterns such as 'src/**/*.py'")
     args = parser.parse_args(argv)
-    if bool(args.event) != bool(args.event_text):
-        parser.error("--event and --event-text go together")
-    if not args.paths and not args.event:
-        parser.error("give paths to lint, or --event and --event-text")
+    if args.event and args.text_file:
+        parser.error("give --event or --text-file, not both")
+    text_source = args.event or args.text_file
+    if bool(text_source) != bool(args.event_text):
+        parser.error("--event-text goes with --event or --text-file")
+    if not args.paths and not text_source:
+        parser.error("give paths to lint, or --event-text with --event or --text-file")
     if LEVELS.index(args.fail_level) < LEVELS.index(args.min_alert_level):
         parser.error("--fail-level can't be below --min-alert-level")
 
@@ -144,11 +148,20 @@ def main(argv: "list[str] | None" = None) -> int:
         level = f"--minAlertLevel={args.min_alert_level}"
         results = json.loads(vale(config, level, "--output=JSON", *paths) or "{}") if paths else {}
         shown = {}
-        if args.event:
-            name = EVENT_FILES[args.event_text]
-            (Path(tmp) / name).write_text(event_text(args.event, args.event_text))
-            results.update(json.loads(vale(config, level, "--output=JSON", name, cwd=tmp) or "{}"))
-            shown[name] = f"the {args.event_text.replace('-', ' ')} text"
+        if text_source:
+            # An absolute path in the temporary folder, so its results can't
+            # share a key with a workspace file of the same name.
+            text_path = Path(tmp) / "text" / EVENT_FILES[args.event_text]
+            text_path.parent.mkdir()
+            if args.event:
+                text_path.write_text(event_text(args.event, args.event_text))
+                label = f"the {args.event_text.replace('-', ' ')} text"
+            else:
+                text_path.write_text(args.text_file.read_text().replace("\r", ""))
+                label = str(args.text_file)
+            for key, alerts in json.loads(vale(config, level, "--output=JSON", str(text_path)) or "{}").items():
+                results[key] = alerts
+                shown[key] = label
 
     for line in report(results, shown, github):
         print(line)

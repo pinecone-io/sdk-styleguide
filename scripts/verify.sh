@@ -49,7 +49,7 @@ if [ -n "$pr_body" ]; then
   step "PR title and description" python3 -I "$root/scripts/check_pr_format.py" ${pr_title[@]+"${pr_title[@]}"} "$pr_body"
   step "Vale $pinned installed" check_vale
   if [ "$pinned" = "$installed" ]; then
-    step "PR description prose (Vale)" "${lint[@]}" --surface pr-description "$pr_body"
+    step "PR description prose (Vale)" "${lint[@]}" --surface pr-description --event-text pull-request --text-file "$pr_body"
   else
     results+=("skip  PR description prose (needs Vale $pinned)")
   fi

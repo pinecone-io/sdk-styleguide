@@ -3,6 +3,7 @@
 
 import io
 import json
+import os
 import shutil
 import sys
 import tempfile
@@ -92,6 +93,30 @@ class EndToEnd(Case):
         self.assertIn("::error title=SDKPullRequest.ParagraphSentences::the pull request text line 4:", out)
         code, out = run("--surface", "pr-description", "--event", str(self.pr(GOOD_PR)), "--event-text", "pull-request")
         self.assertEqual(code, 0, out)
+
+    def test_workspace_file_named_like_event_text_keeps_its_alerts(self):
+        cwd = os.getcwd()
+        os.chdir(self.tmp.name)
+        try:
+            Path("pr-description.md").write_text(WALL)
+            code, out = run(
+                "--surface", "pr-description", "--event", str(self.pr(GOOD_PR)), "--event-text", "pull-request",
+                "pr-description.md",
+            )
+        finally:
+            os.chdir(cwd)
+        self.assertEqual(code, 1, out)
+        self.assertIn("pr-description.md:4:1: error SDKPullRequest.ParagraphSentences", out)
+        self.assertNotIn("the pull request text", out)
+
+    def test_text_file_with_any_extension(self):
+        body = Path(self.tmp.name) / "body.txt"
+        body.write_text(WALL)
+        code, out = run("--surface", "pr-description", "--event-text", "pull-request", "--text-file", str(body))
+        self.assertEqual(code, 1, out)
+        self.assertIn(f"{body}:4:1: error SDKPullRequest.ParagraphSentences", out)
+        body.write_text(GOOD_PR)
+        self.assertEqual(run("--surface", "pr-description", "--event-text", "pull-request", "--text-file", str(body))[0], 0)
 
     def test_fail_level_warning(self):
         doc = Path(self.tmp.name) / "guide.md"
