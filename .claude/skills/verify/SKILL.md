@@ -56,10 +56,10 @@ Tests for that script, including end-to-end runs through Vale. Pass: the last li
 ## 5. PR format check tests
 
 ```bash
-python3 -I scripts/test_check_pr_format.py
+python3 -I actions/pr-format/test_check_pr_format.py
 ```
 
-Unit tests for `scripts/check_pr_format.py`. Pass: the last line is `OK`.
+Unit tests for `actions/pr-format/check_pr_format.py`, the checker behind the shared PR format action. Pass: the last line is `OK`. `verify.sh` then checks `.github/pull_request_template.md` with the same checker; pass: `ok` for `PR template`.
 
 ## 6. Public content
 
@@ -81,7 +81,7 @@ Before you open or edit a PR here, save the title and description and run the tw
 scripts/verify.sh --pr-body /tmp/pr-body.md --pr-title "ci: lint pull request descriptions"
 ```
 
-This runs only those checks: the house format and Conventional Commits title (`scripts/check_pr_format.py`), then Vale with this tree's `SDKProse` and `SDKPullRequest` through `vale/pr-description.ini` (`actions/prose-lint/lint.py`). Line numbers count from the top of the description. Pass: `ok` for both. Without `--pr-title` the title is not checked; say so.
+This runs only those checks: the house format and Conventional Commits title (`actions/pr-format/check_pr_format.py`), then Vale with this tree's `SDKProse` and `SDKPullRequest` through `vale/pr-description.ini` (`actions/prose-lint/lint.py`). Line numbers count from the top of the description. Pass: `ok` for both. Without `--pr-title` the title is not checked; say so.
 
 ## All of it
 

@@ -1,6 +1,6 @@
 # SDK style guide
 
-Shared [Vale](https://vale.sh) styles for Pinecone SDK repositories: pull request descriptions, GitHub issues, release notes, docs and READMEs, and docstrings in source code.
+Shared [Vale](https://vale.sh) styles for Pinecone SDK repositories: pull request descriptions, GitHub issues, release notes, docs and READMEs, and docstrings in source code. Also a GitHub Action that checks the structure of pull request titles and descriptions, so every SDK enforces the same format.
 
 A repository pulls these styles as a Vale package and adds its own rules, such as language or docs-tool specifics, as a local style listed after the shared ones.
 
@@ -119,6 +119,75 @@ The client splits uploads into 4 MB chunks.
 <!-- vale SDKDocs.ServerLimits = YES -->
 ```
 
+## Checking PR titles and descriptions
+
+[`actions/pr-format`](actions/pr-format/action.yml) is a composite action. It fails a pull request unless both of these hold:
+
+- The title is a [Conventional Commits](https://www.conventionalcommits.org) title, `type(scope)!: description`, with scope and `!` optional. The type is one of `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `ci`, `build`, `perf`, `style` or `revert`, in lower case.
+- The description has these six sections, in this order, each with some content:
+
+  | Heading | Holds |
+  | --- | --- |
+  | `## Problem` | Who is affected and what goes wrong |
+  | `## Solution` | What the change does about it |
+  | `## User impact` | What changes for users, in a fenced code block |
+  | `## Concepts used` | What a reviewer new to the area needs to follow the change |
+  | `## Notes for reviewers` | What to pay attention to |
+  | `## Testing / Evidence` | Tests added or changed, and any one-off verification |
+
+  Other sections can follow. Headings must be level 2 (`##`). The check rejects `# Problem` and `### Problem` and names the line, because a template written with the wrong level fails every description filled in from it.
+
+Drafts are checked too. Pull requests opened by `dependabot[bot]`, `renovate[bot]` or `github-actions[bot]` are skipped.
+
+The action reads the title and description from the event payload file, never from a command line, since both are untrusted text. Problems show as annotations on the run.
+
+### Using the action
+
+Pin it by the full 40-character SHA of a commit on `main`, as with the Vale package. A branch name or tag can move under you.
+
+```yaml
+name: PR format
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize, ready_for_review]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: PR title and description
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@<full-sha>
+        with:
+          persist-credentials: false
+      - uses: pinecone-io/sdk-styleguide/actions/pr-format@<full-sha>
+        with:
+          templates: |
+            .github/pull_request_template.md
+          server-internals-pattern: <your repo's pattern>
+```
+
+The `edited` type reruns the check when someone edits the title or description. The runner needs `python3`, version 3.9 or later; GitHub-hosted runners have it.
+
+Both inputs are optional:
+
+- `templates`: PR template files to check against the same section rules, one path per line. A template the check would reject then fails CI before anyone fills it in.
+  - A template section can hold only an HTML comment, and its `User impact` code block can be empty.
+  - Check out the repository before this step, as above.
+- `server-internals-pattern`: a Python regular expression, matched without regard to case. The description and templates fail if they contain a match.
+  - Use it to keep server source paths and private repository names out of public pull requests.
+  - Keep the pattern in your repository's workflow. This repository is public, so it ships none.
+
+Run the checker on a description before you post it:
+
+```bash
+python3 -I actions/pr-format/check_pr_format.py --title "fix: keep the namespace" pr-body.md
+```
+
 ## Developing
 
 You need Vale at the version CI pins (see `VALE_VERSION` in [`.github/workflows/check.yml`](.github/workflows/check.yml)), Python 3.9 or later, and `zip`.
@@ -133,7 +202,7 @@ That runs everything CI runs:
 - `scripts/check_package.py`: builds the release zip with `scripts/package.sh` and a zip laid out like GitHub's archive of a commit, serves both locally, and checks that each ini syncs from each and lints correctly.
 - Own docs and docstrings: `actions/prose-lint` on this repo's READMEs, `WRITING.md` and the docstrings in `scripts/` and `actions/`, failing on warnings.
 - `actions/prose-lint/test_lint.py`: tests for the action's script.
-- `scripts/test_check_pr_format.py`: tests for the PR format check below.
+- `actions/pr-format/test_check_pr_format.py`: tests for the PR format check, then a check of this repo's own PR template.
 - `scripts/test_check_public.sh`: tests the public-content scan itself in throwaway repos.
 - `scripts/check_public.sh`: scans the tree for content that must not be public. Names this repo can't list go in a file outside it, passed as `PUBLIC_SCAN_DENYLIST`; an invalid pattern there fails the scan.
 
@@ -143,8 +212,8 @@ A new or changed rule needs a bad fixture that proves it fires and a good fixtur
 
 Every pull request here is held to the format and styles this repo ships. Two checks run on each push and each edit of the title or description:
 
-- **PR title and description** (`scripts/check_pr_format.py`): a [Conventional Commits](https://www.conventionalcommits.org) title, and `## Problem`, `## Solution` and `## User impact` headings in that order, with a fenced code block under User impact. Other sections can follow.
-- **PR description prose (Vale)** (`actions/prose-lint`): `SDKProse` and `SDKPullRequest` through `vale/pr-description.ini`, using the styles in your branch. A PR that changes a rule is judged by the rule it proposes.
+- **PR title and description** (`actions/pr-format`, from your branch): the six-section format in [Checking PR titles and descriptions](#checking-pr-titles-and-descriptions). [`.github/pull_request_template.md`](.github/pull_request_template.md) has the headings ready to fill in.
+- **PR description prose (Vale)** (`actions/prose-lint`, from your branch): `SDKProse` and `SDKPullRequest` through `vale/pr-description.ini`. A PR that changes a rule is judged by the rule it proposes.
 
 Line numbers in both count from the top of the description. To check a description before you open the PR, save it to a file and run:
 

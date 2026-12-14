@@ -46,7 +46,7 @@ lint_own_prose() {
 }
 
 if [ -n "$pr_body" ]; then
-  step "PR title and description" python3 -I "$root/scripts/check_pr_format.py" ${pr_title[@]+"${pr_title[@]}"} "$pr_body"
+  step "PR title and description" python3 -I "$root/actions/pr-format/check_pr_format.py" ${pr_title[@]+"${pr_title[@]}"} "$pr_body"
   step "Vale $pinned installed" check_vale
   if [ "$pinned" = "$installed" ]; then
     step "PR description prose (Vale)" "${lint[@]}" --surface pr-description --event-text pull-request --text-file "$pr_body"
@@ -68,7 +68,8 @@ else
   results+=("skip  fixtures, package, own docs and docstrings (each needs Vale $pinned)")
 fi
 step "prose-lint action tests" python3 -I "$root/actions/prose-lint/test_lint.py"
-step "PR format check tests" python3 -I "$root/scripts/test_check_pr_format.py"
+step "PR format check tests" python3 -I "$root/actions/pr-format/test_check_pr_format.py"
+step "PR template" python3 -I "$root/actions/pr-format/check_pr_format.py" --templates="$root/.github/pull_request_template.md"
 step "public scan tests" "$root/scripts/test_check_public.sh"
 step "public content" "$root/scripts/check_public.sh"
 

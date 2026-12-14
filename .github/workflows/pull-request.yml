@@ -1,7 +1,9 @@
 name: Pull request
 
 # Holds this repo's own pull requests to the format and prose rules it ships,
-# using the PR's own tree, so a PR that changes a rule is judged by that rule.
+# using the PR's own tree, so a PR that changes a rule is judged by that rule:
+# actions/pr-format for the title, description and PR template, and
+# actions/prose-lint for the description's prose.
 # The title and body are untrusted: they are read from the event payload file,
 # never placed in a command line.
 
@@ -19,7 +21,6 @@ concurrency:
 jobs:
   format:
     name: PR title and description
-    if: github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -27,8 +28,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Check the PR title and description
-        run: python3 -I scripts/check_pr_format.py --event "${GITHUB_EVENT_PATH}"
+      # The action skips dependency bots itself, and still checks the template.
+      - uses: ./actions/pr-format
+        with:
+          templates: .github/pull_request_template.md
 
   prose:
     name: PR description prose (Vale)
