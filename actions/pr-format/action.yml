@@ -1,0 +1,34 @@
+name: PR title and description format
+description: >-
+  Fails unless the pull request title is a Conventional Commits title and the
+  description has the six house sections, in order and non-empty. Can also
+  check the repository's PR template files against the same section rules.
+
+inputs:
+  templates:
+    description: >-
+      PR template files to check against the section rules, one path per line,
+      relative to the workspace. Check out the repository before this step.
+    required: false
+    default: ""
+  server-internals-pattern:
+    description: >-
+      A Python regular expression, matched case-insensitively, for references
+      to server source that the description and templates must not contain.
+      Empty turns the check off.
+    required: false
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Check the PR title and description
+      shell: bash
+      env:
+        TEMPLATES: ${{ inputs.templates }}
+        SERVER_INTERNALS: ${{ inputs.server-internals-pattern }}
+      run: >-
+        python3 -I "${GITHUB_ACTION_PATH}/check_pr_format.py"
+        --event "${GITHUB_EVENT_PATH}"
+        --templates="${TEMPLATES}"
+        --server-internals="${SERVER_INTERNALS}"

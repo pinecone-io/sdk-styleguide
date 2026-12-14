@@ -6,7 +6,7 @@
 #   3. Package: the release zip builds, and each ini syncs from it and from a
 #      commit archive.
 #   4. This repo's own docs pass the docs surface.
-#   5. The PR format check's own tests.
+#   5. The PR format check's own tests, and this repo's PR template.
 #   6. Public content: the scan's own tests pass, then nothing private is
 #      in the tree.
 # Pass --tag vX.Y.Z (the release workflow does) to require the ini files to
@@ -65,7 +65,7 @@ lint_own_docs() {
 }
 
 if [ -n "$pr_body" ]; then
-  step "PR title and description" python3 -I "$root/scripts/check_pr_format.py" ${pr_title[@]+"${pr_title[@]}"} "$pr_body"
+  step "PR title and description" python3 -I "$root/actions/pr-format/check_pr_format.py" ${pr_title[@]+"${pr_title[@]}"} "$pr_body"
   step "Vale $pinned installed" check_vale
   if [ "$pinned" = "$installed" ]; then
     step "PR description prose (Vale)" "$root/scripts/lint_pr_description.sh" "$pr_body"
@@ -86,7 +86,8 @@ if [ "$pinned" = "$installed" ]; then
 else
   results+=("skip  fixtures, package, own docs (each needs Vale $pinned)")
 fi
-step "PR format check tests" python3 -I "$root/scripts/test_check_pr_format.py"
+step "PR format check tests" python3 -I "$root/actions/pr-format/test_check_pr_format.py"
+step "PR template" python3 -I "$root/actions/pr-format/check_pr_format.py" --templates="$root/.github/pull_request_template.md"
 step "public scan tests" "$root/scripts/test_check_public.sh"
 step "public content" "$root/scripts/check_public.sh"
 
