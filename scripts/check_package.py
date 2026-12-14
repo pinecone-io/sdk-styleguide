@@ -1,19 +1,9 @@
 #!/usr/bin/env python3
-"""Build the package the way the release workflow does, then adopt it.
+"""Build the release zip and a commit archive, then sync each ini from both.
 
-1. Every vale/*.ini points Packages at the same release asset URL.
-   With --tag vX.Y.Z, that URL must name the tag being released.
-2. scripts/package.sh builds dist/SDKStyleguide.zip.
-3. A zip laid out like GitHub's archive of a commit,
-   https://github.com/pinecone-io/sdk-styleguide/archive/<sha>.zip, which
-   holds the whole tree under sdk-styleguide-<sha>/.
-4. For each vale/*.ini and each of the two zips, a fresh consumer repo with a
-   local style of its own runs `vale sync` against the zip (served on
-   localhost in place of the GitHub URL), keeps its local style, gets every
-   shared style, passes that surface's good fixture and fails one of its bad
-   fixtures.
-
-Standard library only.
+Each sync runs in a fresh consumer repo with a local style of its own, served
+from localhost in place of GitHub, and must keep that style and pass the
+surface's fixtures. With --tag, every ini must point at that release.
 """
 
 import argparse

@@ -1,6 +1,8 @@
 # `SDKIssue`
 
-Rules for GitHub issues. Someone with all the context writes an issue, and someone with none reads it later. So it has to stand on its own: a claim for a title, evidence a reader can replay, and no narration from the session that wrote it. Use it with [`vale/issue.ini`](../../vale/issue.ini), after `SDKProse`.
+Rules for GitHub issues, which someone with none of the writer's context reads later.
+
+An issue has to stand on its own: a claim for a title, evidence a reader can replay, and no narration from the session that wrote it. Use it with [`vale/issue.ini`](../../vale/issue.ini), after `SDKProse`.
 
 GitHub keeps the title apart from the body, so lint a draft whose first line is the title as a level-1 heading:
 

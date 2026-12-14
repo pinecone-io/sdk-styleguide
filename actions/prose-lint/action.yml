@@ -1,0 +1,85 @@
+name: Prose lint
+description: >-
+  Runs Vale with this repository's shared styles, through the ini of one
+  surface, on files in the workspace or on the text of a pull request, issue
+  or release event.
+
+inputs:
+  surface:
+    description: >-
+      Which ini in vale/ to lint with, which sets the styles: docs,
+      doc-comments, source, pr-description, issue or release-notes.
+    required: true
+  files:
+    description: >-
+      Files, folders or glob patterns such as 'src/**/*.py', one per line,
+      relative to the workspace. Check out the repository before this step.
+    required: false
+    default: ""
+  event-text:
+    description: >-
+      Lint text from the event payload instead of, or as well as, files:
+      pull-request (the description), issue (the title and body) or release
+      (the body).
+    required: false
+    default: ""
+  local-styles:
+    description: >-
+      Style folders of your own, one per line, relative to the workspace. Each
+      is listed after the shared styles.
+    required: false
+    default: ""
+  min-alert-level:
+    description: Lowest level to report, suggestion, warning or error.
+    required: false
+    default: warning
+  fail-level:
+    description: Lowest level that fails the step, suggestion, warning or error.
+    required: false
+    default: error
+
+runs:
+  using: composite
+  steps:
+    - name: Install Vale
+      shell: bash
+      env:
+        # Keep in step with the workflows; scripts/verify.sh fails if they differ.
+        VALE_VERSION: "3.30.0"
+        VALE_SHA256: "7405d6da97dc2484650a96fefad003f844ff968def2d7a816e6953f001ab4819"
+      run: |
+        set -euo pipefail
+        if [ "$(vale --version 2>/dev/null | awk '{print $NF}')" = "${VALE_VERSION}" ]; then exit 0; fi
+        if [ "${RUNNER_OS}" != "Linux" ] || [ "${RUNNER_ARCH}" != "X64" ]; then
+          echo "::error::Install Vale ${VALE_VERSION} before this step; the action downloads it only on Linux x64."
+          exit 1
+        fi
+        tarball="vale_${VALE_VERSION}_Linux_64-bit.tar.gz"
+        curl -fsSL -o "${RUNNER_TEMP}/${tarball}" \
+          "https://github.com/vale-cli/vale/releases/download/v${VALE_VERSION}/${tarball}"
+        echo "${VALE_SHA256}  ${RUNNER_TEMP}/${tarball}" | sha256sum -c -
+        mkdir -p "${RUNNER_TEMP}/vale"
+        tar -xzf "${RUNNER_TEMP}/${tarball}" -C "${RUNNER_TEMP}/vale" vale
+        echo "${RUNNER_TEMP}/vale" >> "$GITHUB_PATH"
+
+    - name: Lint
+      shell: bash
+      env:
+        SURFACE: ${{ inputs.surface }}
+        FILES: ${{ inputs.files }}
+        EVENT_TEXT: ${{ inputs.event-text }}
+        LOCAL_STYLES: ${{ inputs.local-styles }}
+        MIN_ALERT_LEVEL: ${{ inputs.min-alert-level }}
+        FAIL_LEVEL: ${{ inputs.fail-level }}
+      run: |
+        set -euo pipefail
+        args=(--surface "${SURFACE}" --min-alert-level "${MIN_ALERT_LEVEL}" --fail-level "${FAIL_LEVEL}")
+        if [ -n "${EVENT_TEXT}" ]; then args+=(--event "${GITHUB_EVENT_PATH}" --event-text "${EVENT_TEXT}"); fi
+        while IFS= read -r style; do
+          if [ -n "${style}" ]; then args+=(--local-style "${style}"); fi
+        done <<< "${LOCAL_STYLES}"
+        files=()
+        while IFS= read -r f; do
+          if [ -n "${f}" ]; then files+=("${f}"); fi
+        done <<< "${FILES}"
+        python3 -I "${GITHUB_ACTION_PATH}/lint.py" "${args[@]}" -- ${files[@]+"${files[@]}"}

@@ -1,19 +1,8 @@
 #!/usr/bin/env python3
 """Check a pull request's title and description against the house PR format.
 
-The title must be a Conventional Commits title: ``type(scope)!: description``.
-The description must have ``## Problem``, ``## Solution`` and ``## User impact``
-sections, in that order, each non-empty, with a fenced code block under User
-impact. Any other sections, such as notes for reviewers, may follow.
-
-Problems print as ``::error::`` lines, which GitHub Actions shows as
-annotations. Line numbers count from the top of the description.
-
-    check_pr_format.py --event "$GITHUB_EVENT_PATH"
-    check_pr_format.py --title "fix: keep the namespace" pr-body.md
-    check_pr_format.py pr-body.md          # description only
-
-Exits 1 when it finds a problem. Standard library only.
+Problems print as ::error:: annotations, with line numbers counted from the
+top of the description.
 """
 
 from __future__ import annotations

@@ -1,21 +1,9 @@
 #!/usr/bin/env python3
-"""Run Vale on every fixture through the ini a consuming repo would copy.
+"""Run every fixture through its surface's ini, laid out as a consuming repo would.
 
-For each style, every fixtures/<Style>/good* file must raise no alert at any
-level, and every fixtures/<Style>/bad* file must raise exactly the rules its
-expect comment names:
-
-    <!-- expect: SDKProse.EmDash SDKProse.Hype -->
-    # expect: SDKSource.DocSummary
-
-Fixtures directly in fixtures/<Style>/ run through that style's surface ini.
-Fixtures in fixtures/<Style>/<name>/ run through vale/<name>.ini, for a style
-used by more than one surface. Every rule in styles/<Style>/ must be expected
-by at least one bad fixture of that style.
-
-Each run happens in a fresh temporary directory laid out like an adopting repo
-(.vale/<surface>.ini and .vale/styles/), so this also proves the ini files work
-as shipped. Standard library only.
+A good* fixture must raise no alert at any level; a bad* fixture must raise
+exactly the rules in its expect comment, and every rule needs a bad fixture.
+The README's Developing section has the layout.
 """
 
 import json
