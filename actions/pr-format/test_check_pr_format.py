@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests for check_pr_format.py. Run: python3 -I actions/pr-format/test_check_pr_format.py"""
+"""Tests for check_pr_format.py."""
 
 import io
 import json

@@ -1,29 +1,5 @@
 #!/usr/bin/env python3
-"""Check a pull request's title and description against the house PR format.
-
-The title must be a Conventional Commits title: ``type(scope)!: description``.
-The description must have six level-2 sections, in this order, each non-empty:
-``## Problem``, ``## Solution``, ``## User impact`` (holding a fenced code
-block), ``## Concepts used``, ``## Notes for reviewers`` and
-``## Testing / Evidence``. Other sections may follow. A heading at another
-level, such as ``# Problem``, does not count.
-
-With a server-internals pattern, a description that matches it fails too.
-Pull requests opened by dependency bots are skipped. Drafts are checked.
-
-PR template files can be checked against the same section rules, so a
-template the check would reject fails before anyone fills it in.
-
-Problems print as ``::error::`` lines, which GitHub Actions shows as
-annotations. Line numbers count from the top of the description or template.
-
-    check_pr_format.py --event "$GITHUB_EVENT_PATH" --templates "$TEMPLATES"
-    check_pr_format.py --title "fix: keep the namespace" pr-body.md
-    check_pr_format.py pr-body.md          # description only
-    check_pr_format.py --templates .github/pull_request_template.md
-
-Exits 1 when it finds a problem and 2 on a usage error. Standard library only.
-"""
+"""Check a PR title, description and PR templates against the house format."""
 
 from __future__ import annotations
 
@@ -104,10 +80,7 @@ def check_title(title: str) -> list[str]:
 
 
 def split_sections(body: str) -> tuple[list[Section], list[tuple[int, int, str]]]:
-    """Return the level-2 sections outside code fences, and other-level headings.
-
-    Each other-level heading is (line, level, text). Lines count from 1.
-    """
+    """Return level-2 sections outside code fences, and other headings as (line, level, text)."""
     sections: list[Section] = []
     others: list[tuple[int, int, str]] = []
     fence = ""
@@ -203,7 +176,7 @@ def check_server_refs(body: str, pattern: re.Pattern[str] | None) -> list[str]:
 
 
 def escape_data(text: str) -> str:
-    """Escape a workflow-command message, so untrusted text can't start a new command."""
+    """Escape untrusted text so it can't start a new workflow command."""
     return text.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
 
 
@@ -230,7 +203,6 @@ def template_paths(text: str | None) -> list[str]:
 
 
 def check_templates(paths: list[str], pattern: re.Pattern[str] | None) -> list[str]:
-    """Return annotation lines for every problem in the given template files."""
     lines = []
     for path in paths:
         file = Path(path)
@@ -248,7 +220,7 @@ def check_templates(paths: list[str], pattern: re.Pattern[str] | None) -> list[s
 
 
 def load_pr(args: argparse.Namespace) -> tuple[str | None, str | None, str]:
-    """Return (title, body, skip reason). A body of None means there is no PR to check."""
+    """Return (title, body, skip reason); body is None when there is no PR to check."""
     if args.event:
         event = json.loads(Path(args.event).read_text(encoding="utf-8"))
         pr = event.get("pull_request")
@@ -264,7 +236,7 @@ def load_pr(args: argparse.Namespace) -> tuple[str | None, str | None, str]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("body", nargs="?", help="file holding the PR description")
     parser.add_argument("--title", help="the PR title; without it the title is not checked")
     parser.add_argument("--event", help="a GitHub pull_request event payload to read both from")
