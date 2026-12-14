@@ -9,6 +9,7 @@ import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve().parent
@@ -20,9 +21,10 @@ WALL = (FIXTURES / "SDKPullRequest" / "bad-walls.md").read_text()
 GOOD_PR = (FIXTURES / "SDKPullRequest" / "good.md").read_text()
 
 
-def run(*argv: str) -> "tuple[int, str]":
+def run(*argv: str, github: bool = False) -> "tuple[int, str]":
     out = io.StringIO()
-    with redirect_stdout(out), redirect_stderr(io.StringIO()):
+    env = {"GITHUB_ACTIONS": "true" if github else "false"}
+    with mock.patch.dict("os.environ", env), redirect_stdout(out), redirect_stderr(io.StringIO()):
         try:
             code = lint.main(list(argv))
         except SystemExit as exc:
@@ -86,6 +88,8 @@ class EndToEnd(Case):
         code, out = run("--surface", "pr-description", "--event", str(self.pr(WALL)), "--event-text", "pull-request")
         self.assertEqual(code, 1, out)
         self.assertIn("the pull request text:4:1: error SDKPullRequest.ParagraphSentences", out)
+        code, out = run("--surface", "pr-description", "--event", str(self.pr(WALL)), "--event-text", "pull-request", github=True)
+        self.assertIn("::error title=SDKPullRequest.ParagraphSentences::the pull request text line 4:", out)
         code, out = run("--surface", "pr-description", "--event", str(self.pr(GOOD_PR)), "--event-text", "pull-request")
         self.assertEqual(code, 0, out)
 
