@@ -1,0 +1,13 @@
+extends: existence
+message: "The summary is more than one sentence. Make the first paragraph one sentence that says what this does, and start the details after a blank line."
+level: warning
+scope: comment.block
+nonword: true
+# A sentence end inside the first paragraph, with the next sentence on the
+# same line or the next one. The last lookahead needs a later paragraph:
+# when paragraph rules are loaded, Vale also hands each paragraph of a comment
+# to comment.block rules on its own, and those must not count as summaries.
+raw:
+  - '(?<=\A(?:(?!\n[ \t*]*\n)[\s\S])*?)(?<!\b(?:e\.g|i\.e|etc|vs|cf))[.!?]["'')\]]?'
+  - '(?=(?:[ \t]+|[ \t]*\n[ \t*]*)[A-Z`])'
+  - '(?=(?:(?!\n[ \t*]*\n)[\s\S])*\n[ \t*]*\n[\s*]*[^\s*])'

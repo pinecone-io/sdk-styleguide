@@ -1,0 +1,13 @@
+extends: existence
+message: "'%s' says what the signature already says. Describe what the caller can't see, such as a format, a range or an example, or cut the line."
+level: warning
+scope: comment.block
+nonword: true
+ignorecase: true
+# Vale joins the tokens into one regex, so each backreference names the group
+# its own token opens: \1, \2, \3.
+tokens:
+  - '(?m)(?<=^[ \t*]*)@param[ \t]+(?:\{[^}\n]*\}[ \t]+)?\[?(\w+)\]?[ \t]*-?[ \t]*(?:the|a|an)[ \t]+\1\.?[ \t]*$'
+  - '(?m)(?<=^[ \t]*):param[ \t]+(?:\w+[ \t]+)?(\w+):[ \t]*(?:the|a|an)[ \t]+\2\.?[ \t]*$'
+  - '(?m)(?<=^[ \t]*)(\w+)[ \t]*(?:\([^)\n]*\))?:[ \t]+(?:the|a|an)[ \t]+\3\.?[ \t]*$'
+  - '(?m)(?<=^[ \t*]*)(?:returns?:?|:returns?:|@returns?)(?:[ \t]+|[ \t]*\n[ \t]*)(?:\{void\}[ \t]*)?(?:none|nothing|void)\.?[ \t]*$'

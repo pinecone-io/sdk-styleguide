@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Run Vale on every fixture through the ini a consuming repo would copy.
 
-For each style, every fixtures/<Style>/good*.md must raise no alert at any level,
-and every fixtures/<Style>/bad*.md must raise exactly the rules its expect comment
-names:
+For each style, every fixtures/<Style>/good* file must raise no alert at any
+level, and every fixtures/<Style>/bad* file must raise exactly the rules its
+expect comment names:
 
     <!-- expect: SDKProse.EmDash SDKProse.Hype -->
+    # expect: SDKSource.DocSummary
 
 Fixtures directly in fixtures/<Style>/ run through that style's surface ini.
 Fixtures in fixtures/<Style>/<name>/ run through vale/<name>.ini, for a style
@@ -37,9 +38,11 @@ SURFACE_INI = {
     "SDKIssue": "issue.ini",
     "SDKReleaseNotes": "release-notes.ini",
     "SDKDocs": "docs.ini",
+    "SDKSource": "source.ini",
 }
 BASE_ONLY_INI = "StylesPath = styles\nMinAlertLevel = suggestion\n\n[*.md]\nBasedOnStyles = SDKProse\n"
-EXPECT = re.compile(r"<!--\s*expect:\s*(.*?)\s*-->", re.S)
+EXPECT = re.compile(r"^\W*expect:\s*(.*?)\s*(?:-->)?$", re.M)
+GRAMMARS = re.compile(r"^Grammars\s*=", re.M)
 
 
 def consumer(tmp: Path, ini: "str | None") -> Path:
@@ -53,7 +56,19 @@ def consumer(tmp: Path, ini: "str | None") -> Path:
     else:
         config = vale_dir / ini
         shutil.copy(ROOT / "vale" / ini, config)
+        if GRAMMARS.search(config.read_text()):
+            sync_grammars(config)
     return config
+
+
+def sync_grammars(config: Path) -> None:
+    """Download the ini's parsers with `vale sync`, leaving out its Packages line."""
+    grammars_only = config.with_name("grammars.ini")
+    lines = [l for l in config.read_text().splitlines() if l.startswith(("StylesPath", "Grammars"))]
+    grammars_only.write_text("\n".join(lines) + "\n")
+    proc = subprocess.run(["vale", "--config", str(grammars_only), "sync"], capture_output=True, text=True)
+    if proc.returncode != 0:
+        raise RuntimeError(f"vale sync for grammars exited {proc.returncode}: {proc.stderr.strip()}")
 
 
 def fired(config: Path, fixture: Path) -> list[str]:
@@ -89,12 +104,12 @@ def main() -> int:
             if ini is not None and not (ROOT / "vale" / ini).is_file():
                 failures.append(f"{surface_dir.relative_to(ROOT)}: no vale/{ini} for these fixtures")
                 continue
-            goods = sorted(surface_dir.glob("good*.md"))
-            bads = sorted(surface_dir.glob("bad*.md"))
+            goods = sorted(surface_dir.glob("good*.*"))
+            bads = sorted(surface_dir.glob("bad*.*"))
             n_good += len(goods)
             n_bad += len(bads)
             if not goods or not bads:
-                failures.append(f"{surface_dir.relative_to(ROOT)}: needs at least one good*.md and one bad*.md fixture")
+                failures.append(f"{surface_dir.relative_to(ROOT)}: needs at least one good* and one bad* fixture")
             covered |= check_surface(ini, goods, bads, failures)
         uncovered = rules - covered
         if uncovered:
@@ -111,7 +126,11 @@ def check_surface(ini: "str | None", goods: list, bads: list, failures: list) ->
     """Run one surface's fixtures through its ini; return the rules the bad ones expect."""
     covered: set = set()
     with tempfile.TemporaryDirectory() as tmp:
-        config = consumer(Path(tmp), ini)
+        try:
+            config = consumer(Path(tmp), ini)
+        except RuntimeError as exc:
+            failures.append(f"vale/{ini}: {exc}")
+            return covered
         for fixture in goods + bads:
             name = fixture.relative_to(ROOT)
             try:
@@ -126,7 +145,7 @@ def check_surface(ini: "str | None", goods: list, bads: list, failures: list) ->
                 continue
             m = EXPECT.search(fixture.read_text())
             if not m:
-                failures.append(f"{name}: missing <!-- expect: ... --> comment")
+                failures.append(f"{name}: missing expect comment")
                 continue
             want = set(m.group(1).split())
             covered |= want

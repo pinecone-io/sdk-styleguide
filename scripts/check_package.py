@@ -9,8 +9,8 @@
    holds the whole tree under sdk-styleguide-<sha>/.
 4. For each vale/*.ini and each of the two zips, a fresh consumer repo with a
    local style of its own runs `vale sync` against the zip (served on
-   localhost in place of the GitHub URL), keeps its local style, gets all five
-   shared styles, passes that surface's good fixture and fails one of its bad
+   localhost in place of the GitHub URL), keeps its local style, gets every
+   shared style, passes that surface's good fixture and fails one of its bad
    fixtures.
 
 Standard library only.
@@ -41,6 +41,7 @@ SURFACE_FIXTURES = {
     "release-notes.ini": "SDKReleaseNotes",
     "docs.ini": "SDKDocs",
     "doc-comments.ini": "SDKDocs/doc-comments",
+    "source.ini": "SDKSource",
 }
 
 
@@ -139,16 +140,16 @@ def adopt(repo: Path, ini: Path, kind: str, local_url: str, fixtures_rel: str, f
         failures.append(f"{label}: after sync, styles missing: {' '.join(missing)}")
         return
     fixtures = ROOT / "fixtures" / fixtures_rel
-    good_file = sorted(fixtures.glob("good*.md"))[0]
+    good_file = sorted(fixtures.glob("good*.*"))[0]
     good = vale(config, "--output=line", str(good_file))
     if good.returncode != 0 or good.stdout.strip():
         failures.append(f"{label}: {good_file.name} raised alerts after sync: {good.stdout.strip()[:300]}")
-    bad = sorted(fixtures.glob("bad*.md"))[0]
+    bad = sorted(fixtures.glob("bad*.*"))[0]
     result = vale(config, "--output=line", str(bad))
     if not result.stdout.strip():
         failures.append(f"{label}: {bad.name} raised no alerts after sync")
     if len(failures) == before:
-        print(f"{label}: synced the five shared styles, kept LocalRules, fixtures behave")
+        print(f"{label}: synced the {len(STYLES)} shared styles, kept LocalRules, fixtures behave")
 
 
 class QuietHandler(http.server.SimpleHTTPRequestHandler):

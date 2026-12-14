@@ -1,6 +1,6 @@
 # SDK style guide
 
-Shared [Vale](https://vale.sh) styles for Pinecone SDK repositories: pull request descriptions, GitHub issues, release notes, and docs and READMEs.
+Shared [Vale](https://vale.sh) styles for Pinecone SDK repositories: pull request descriptions, GitHub issues, release notes, docs and READMEs, and docstrings in source code.
 
 A repository pulls these styles as a Vale package and adds its own rules, such as language or docs-tool specifics, as a local style listed after the shared ones.
 
@@ -13,6 +13,7 @@ A repository pulls these styles as a Vale package and adds its own rules, such a
 | [`SDKIssue`](styles/SDKIssue/README.md) | GitHub issues. Title length and form, narration from the session that wrote it, bare references, unbacked claims, a prose budget. | 15 |
 | [`SDKReleaseNotes`](styles/SDKReleaseNotes/README.md) | Release bodies. Vague changes, PR numbers, promises, process narration, and length limits. | 19 |
 | [`SDKDocs`](styles/SDKDocs/README.md) | Guides, READMEs and doc comments. Server limits, status numbers, server internals, work in progress, time-anchored wording, and doc-comment voice. | 14 |
+| [`SDKSource`](styles/SDKSource/README.md) | Docstrings and doc comments in Python, JavaScript and TypeScript source files, read in place. Length, one-sentence summaries, and lines that repeat the signature or `--help`. | 4 |
 
 Each style's README lists its rules, levels and examples. Only `error` fails a Vale run.
 
@@ -29,6 +30,7 @@ Each style's README lists its rules, levels and examples. Only `error` fails a V
    | Release notes | `release-notes.ini` | `SDKProse, SDKReleaseNotes` |
    | Docs and READMEs | `docs.ini` | `SDKProse, SDKDocs` |
    | Doc comments, after your tooling extracts them | `doc-comments.ini` | `SDKProse, SDKDocs` |
+   | Docstrings and comments in `.py`, `.js` and `.ts` files | `source.ini` | `SDKProse, SDKSource` |
 
 2. Point each file's `Packages` line at the archive of the commit you want, by its full SHA:
 
@@ -88,7 +90,7 @@ scripts/verify.sh
 
 That runs everything CI runs:
 
-- `scripts/check_fixtures.py`: every `fixtures/<Style>/good*.md` raises no alert at any level, and every `bad*.md` raises exactly the rules in its `<!-- expect: ... -->` comment. Every rule must appear in at least one bad fixture. Each fixture runs through the real `vale/*.ini` from a clean consumer layout; a subfolder such as `fixtures/SDKDocs/doc-comments/` runs through the ini of the same name.
+- `scripts/check_fixtures.py`: every `fixtures/<Style>/good*` file raises no alert at any level, and every `bad*` file raises exactly the rules in its expect comment: `<!-- expect: ... -->` in Markdown, `# expect: ...` or `// expect: ...` in source files. Every rule must appear in at least one bad fixture. Each fixture runs through the real `vale/*.ini` from a clean consumer layout, with the parsers its `Grammars` line names; a subfolder such as `fixtures/SDKDocs/doc-comments/` runs through the ini of the same name.
 - `scripts/check_package.py`: builds the release zip with `scripts/package.sh` and a zip laid out like GitHub's archive of a commit, serves both locally, and checks that each ini syncs from each and lints correctly.
 - `scripts/test_check_pr_format.py`: tests for the PR format check below.
 - `scripts/test_check_public.sh`: tests the public-content scan itself in throwaway repos.

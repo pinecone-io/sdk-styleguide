@@ -1,0 +1,6 @@
+extends: occurrence
+message: "This doc comment runs to %s words. Keep what the reader can't get from the signature or --help; move the rest to a guide or README."
+level: warning
+scope: comment.block
+max: 80
+token: '\b\w[\w''-]*'

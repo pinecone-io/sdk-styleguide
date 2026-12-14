@@ -12,7 +12,7 @@ Report what ran and what passed. If a step was skipped, say which and why.
 ## Ground rules
 
 - A new or changed rule needs a bad fixture that proves it fires and a good fixture that proves it stays quiet, in the same change.
-- Never weaken a fixture, an `expect` comment or a rule's scope just to make a check pass. If a rule fires where it shouldn't, fix the rule and add the case to a `good*.md` fixture.
+- Never weaken a fixture, an `expect` comment or a rule's scope just to make a check pass. If a rule fires where it shouldn't, fix the rule and add the case to a `good*` fixture.
 - Fixtures and docs are public. Write generic examples; never paste text from a private PR, issue or release.
 
 ## 1. Vale version
@@ -29,9 +29,9 @@ Pass: it prints the `VALE_VERSION` in `.github/workflows/check.yml` (currently 3
 python3 -I scripts/check_fixtures.py
 ```
 
-Runs each `fixtures/<Style>/*.md` through that surface's `vale/*.ini`, copied into a fresh temporary repo layout (`SDKProse` alone for its own fixtures). A subfolder such as `fixtures/SDKDocs/doc-comments/` runs through the ini of the same name. A YAML file that doesn't parse makes Vale exit 2, which fails here.
+Runs each file in `fixtures/<Style>/` through that surface's `vale/*.ini`, copied into a fresh temporary repo layout (`SDKProse` alone for its own fixtures). For an ini with a `Grammars` line, such as `source.ini`, it first downloads those parsers with `vale sync`, so this step needs network access. A subfolder such as `fixtures/SDKDocs/doc-comments/` runs through the ini of the same name. A YAML file that doesn't parse makes Vale exit 2, which fails here.
 
-Pass: the last line is `N fixtures checked, 0 failures`. Each `good*.md` raises no alert at any level. Each `bad*.md` raises exactly the rules in its `<!-- expect: ... -->` comment, and every rule in every style is expected by some bad fixture.
+Pass: the last line is `N fixtures checked, 0 failures`. Each `good*` file raises no alert at any level. Each `bad*` file raises exactly the rules in its expect comment (`<!-- expect: ... -->`, or `# expect: ...` and `// expect: ...` in source files), and every rule in every style is expected by some bad fixture.
 
 ## 3. Package and adoption
 
@@ -41,7 +41,7 @@ python3 -I scripts/check_package.py            # the release adds --tag vX.Y.Z
 
 Builds `SDKStyleguide.zip` with `scripts/package.sh`, as the release workflow does, and a second zip laid out like GitHub's archive of a commit (`archive/<sha>.zip`, the whole tree under `sdk-styleguide-<sha>/`), which is how most consumers pin. Then, for each `vale/*.ini` and each zip, it creates a clean consumer repo with a local style of its own, runs `vale sync` against the zip on localhost, and lints that surface's fixtures.
 
-Pass: one `synced the five shared styles, kept LocalRules, fixtures behave` line per ini and zip, and no `FAIL`.
+Pass: one `synced the N shared styles, kept LocalRules, fixtures behave` line per ini and zip, where N counts the folders in `styles/`, and no `FAIL`.
 
 ## 4. This repo's docs
 
