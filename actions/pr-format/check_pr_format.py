@@ -2,18 +2,27 @@
 """Check a pull request's title and description against the house PR format.
 
 The title must be a Conventional Commits title: ``type(scope)!: description``.
-The description must have ``## Problem``, ``## Solution`` and ``## User impact``
-sections, in that order, each non-empty, with a fenced code block under User
-impact. Any other sections, such as notes for reviewers, may follow.
+The description must have six level-2 sections, in this order, each non-empty:
+``## Problem``, ``## Solution``, ``## User impact`` (holding a fenced code
+block), ``## Concepts used``, ``## Notes for reviewers`` and
+``## Testing / Evidence``. Other sections may follow. A heading at another
+level, such as ``# Problem``, does not count.
+
+With a server-internals pattern, a description that matches it fails too.
+Pull requests opened by dependency bots are skipped. Drafts are checked.
+
+PR template files can be checked against the same section rules, so a
+template the check would reject fails before anyone fills it in.
 
 Problems print as ``::error::`` lines, which GitHub Actions shows as
-annotations. Line numbers count from the top of the description.
+annotations. Line numbers count from the top of the description or template.
 
-    check_pr_format.py --event "$GITHUB_EVENT_PATH"
+    check_pr_format.py --event "$GITHUB_EVENT_PATH" --templates "$TEMPLATES"
     check_pr_format.py --title "fix: keep the namespace" pr-body.md
     check_pr_format.py pr-body.md          # description only
+    check_pr_format.py --templates .github/pull_request_template.md
 
-Exits 1 when it finds a problem. Standard library only.
+Exits 1 when it finds a problem and 2 on a usage error. Standard library only.
 """
 
 from __future__ import annotations
@@ -37,16 +46,25 @@ TYPES = (
     "style",
     "revert",
 )
+EXEMPT_AUTHORS = ("dependabot[bot]", "renovate[bot]", "github-actions[bot]")
 SECTION_PURPOSES = {
     "Problem": "who is affected and what goes wrong today",
     "Solution": "what this change does about it",
     "User impact": "what changes for users, shown in a fenced code block",
+    "Concepts used": "the concepts a reviewer new to this area needs to follow the change",
+    "Notes for reviewers": "what to pay attention to",
+    "Testing / Evidence": "tests added or changed, plus any one-off verification and its result",
 }
 SECTIONS = tuple(SECTION_PURPOSES)
 FORMAT_POINTER = (
     "Expected format: title 'type(scope)!: description'; description with "
     + ", ".join(f"'## {s}'" for s in SECTIONS)
-    + " in that order ('## User impact' holds a fenced code block), then any other sections."
+    + " in that order, each non-empty ('## User impact' holds a fenced code block),"
+    " then any other sections."
+)
+SERVER_REF_ADVICE = (
+    "describe server behavior as the SDK observes it (status, error message, response), "
+    "without citing server source."
 )
 
 _TITLE_RE = re.compile(r"^(?P<type>[A-Za-z]+)(?:\((?P<scope>[^()]*)\))?(?P<bang>!)?:(?P<space> ?)(?P<desc>.*)$")
@@ -120,9 +138,12 @@ def split_sections(body: str) -> tuple[list[Section], list[tuple[int, int, str]]
     return sections, others
 
 
+def normalize(text: str) -> str:
+    return text.replace("\r\n", "\n").replace("\r", "\n")
+
+
 def check_body(body: str) -> list[str]:
-    body = body.replace("\r\n", "\n").replace("\r", "\n")
-    sections, others = split_sections(body)
+    sections, others = split_sections(normalize(body))
     found: dict[str, Section] = {}
     errors: list[str] = []
     for section in sections:
@@ -171,14 +192,75 @@ def check_body(body: str) -> list[str]:
     return errors
 
 
-def load(args: argparse.Namespace) -> tuple[str | None, str]:
+def check_server_refs(body: str, pattern: re.Pattern[str] | None) -> list[str]:
+    if pattern is None:
+        return []
+    refs = list(dict.fromkeys(m.group(0) for m in pattern.finditer(body) if m.group(0)))
+    if not refs:
+        return []
+    cited = ", ".join(repr(r) for r in refs)
+    return [f"Text references server internals ({cited}); {SERVER_REF_ADVICE}"]
+
+
+def escape_data(text: str) -> str:
+    """Escape a workflow-command message, so untrusted text can't start a new command."""
+    return text.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+
+
+def escape_property(text: str) -> str:
+    return escape_data(text).replace(":", "%3A").replace(",", "%2C")
+
+
+def annotate(message: str, file: str | None = None) -> str:
+    where = f" file={escape_property(file)}" if file else ""
+    return f"::error{where}::{escape_data(message)}"
+
+
+def compile_pattern(text: str | None) -> re.Pattern[str] | None:
+    if not text or not text.strip():
+        return None
+    try:
+        return re.compile(text.strip(), re.IGNORECASE)
+    except re.error as exc:
+        raise ValueError(f"the server-internals pattern is not a valid regex: {exc}") from exc
+
+
+def template_paths(text: str | None) -> list[str]:
+    return [line.strip() for line in (text or "").splitlines() if line.strip()]
+
+
+def check_templates(paths: list[str], pattern: re.Pattern[str] | None) -> list[str]:
+    """Return annotation lines for every problem in the given template files."""
+    lines = []
+    for path in paths:
+        file = Path(path)
+        if not file.is_file():
+            lines.append(
+                annotate(f"PR template {path!r} not found. Check out the repository before this step.")
+            )
+            continue
+        text = file.read_text(encoding="utf-8")
+        errors = check_body(text) + check_server_refs(text, pattern)
+        lines += [annotate(f"PR template {path}: {error}", path) for error in errors]
+        if not errors:
+            print(f"PR template {path} matches the expected format.")
+    return lines
+
+
+def load_pr(args: argparse.Namespace) -> tuple[str | None, str | None, str]:
+    """Return (title, body, skip reason). A body of None means there is no PR to check."""
     if args.event:
         event = json.loads(Path(args.event).read_text(encoding="utf-8"))
-        pr = event["pull_request"]
-        return pr.get("title") or "", pr.get("body") or ""
-    if args.body is None:
-        raise SystemExit("give a description file, or --event with a pull_request event payload")
-    return args.title, Path(args.body).read_text(encoding="utf-8")
+        pr = event.get("pull_request")
+        if not isinstance(pr, dict):
+            return None, None, "the event is not a pull request"
+        author = (pr.get("user") or {}).get("login") or ""
+        if author in EXEMPT_AUTHORS:
+            return None, None, f"author {author} is exempt"
+        return pr.get("title") or "", pr.get("body") or "", ""
+    if args.body is not None:
+        return args.title, Path(args.body).read_text(encoding="utf-8"), ""
+    return None, None, ""
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -186,19 +268,42 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("body", nargs="?", help="file holding the PR description")
     parser.add_argument("--title", help="the PR title; without it the title is not checked")
     parser.add_argument("--event", help="a GitHub pull_request event payload to read both from")
+    parser.add_argument("--templates", help="PR template files to check, one path per line")
+    parser.add_argument(
+        "--server-internals",
+        help="regex, matched case-insensitively, for server-source references the text must not hold",
+    )
     args = parser.parse_args(argv)
-    title, body = load(args)
+    if args.event and args.body is not None:
+        parser.error("give a description file or --event, not both")
+    try:
+        pattern = compile_pattern(args.server_internals)
+    except ValueError as exc:
+        parser.error(str(exc))
+    templates = template_paths(args.templates)
+    title, body, skipped = load_pr(args)
+    if body is None and not skipped and not templates:
+        parser.error("give a description file, --event with a pull_request payload, or --templates")
 
-    errors = check_body(body)
-    if title is not None:
-        errors = check_title(title) + errors
-    if not errors:
-        checked = "title and description match" if title is not None else "description matches"
-        print(f"PR {checked} the expected format.")
+    lines: list[str] = []
+    if skipped:
+        print(f"Skipping the PR title and description: {skipped}.")
+    elif body is not None:
+        errors = check_body(body) + check_server_refs(normalize(body), pattern)
+        if title is not None:
+            errors = check_title(title) + errors
+        if errors:
+            lines += [annotate(error) for error in errors]
+        else:
+            checked = "title and description match" if title is not None else "description matches"
+            print(f"PR {checked} the expected format.")
+    lines += check_templates(templates, pattern)
+
+    if not lines:
         return 0
-    for error in errors:
-        print(f"::error::{error}")
-    print(f"::error::{FORMAT_POINTER}")
+    for line in lines:
+        print(line)
+    print(annotate(FORMAT_POINTER))
     return 1
 
 
