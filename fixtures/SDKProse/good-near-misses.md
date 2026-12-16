@@ -12,4 +12,6 @@ You may pass a namespace. The client sends it with each query; the server ignore
 
 ## What's Changed
 
+## Testing / Evidence
+
 ## Why the client keeps one session

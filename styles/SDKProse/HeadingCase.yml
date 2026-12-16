@@ -3,11 +3,13 @@ message: "Use sentence case in this heading: '%s'. Capitalize only the first wor
 level: warning
 scope: heading
 match: $sentence
-# Product and language names, and the two headings GitHub writes into
-# generated release notes.
+# Product and language names, the two headings GitHub writes into
+# generated release notes, and the Testing / Evidence heading that
+# actions/pr-format requires.
 exceptions:
   - "What's Changed"
   - New Contributors
+  - Evidence
   - Pinecone
   - Assistant
   - Inference
