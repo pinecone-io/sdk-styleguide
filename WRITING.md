@@ -36,6 +36,7 @@ Writing skills and agents can point here before they draft.
 
 - Bold is for a lead phrase that names a bullet, ending in a period, followed by new detail. Don't bold names, acronyms or emphasis inside a sentence.
 - Prefer a list or a table to a paragraph whenever both would work.
+- Group a long list by what its items share, under subheadings or lead bullets. A reader can't scan a flat run of ten or more.
 - Cut a heading that has nothing under it rather than writing "N/A".
 
 ## Evidence, in issues and pull requests

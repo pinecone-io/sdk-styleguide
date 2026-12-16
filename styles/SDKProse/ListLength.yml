@@ -1,0 +1,180 @@
+extends: script
+message: "This list has more than 9 items. Split it under subheadings, or group related items under lead bullets."
+level: warning
+scope: raw
+# Reads Markdown line by line, keeping a stack of open lists. Each list counts
+# only its own items, so a nested list adds nothing to its parent's count and
+# is counted on its own. Code fences, front matter and the lists under the
+# What's Changed and New Contributors headings that GitHub generates are
+# skipped. The alert sits on the list's first item.
+script: |
+  text := import("text")
+
+  max_items := 9
+  matches := []
+  stack := []
+
+  pop_to := func(depth) {
+    for len(stack) > depth {
+      top := stack[len(stack) - 1]
+      if top.count > max_items && !top.skip {
+        matches = append(matches, {begin: top.begin, end: top.end})
+      }
+      stack = stack[:len(stack) - 1]
+    }
+  }
+
+  pop_outside := func(indent) {
+    depth := len(stack)
+    for depth > 0 && indent < stack[depth - 1].content {
+      depth -= 1
+    }
+    pop_to(depth)
+  }
+
+  lines := text.split(scope, "\n")
+  pos := 0
+  fence := ""
+  front_matter := false
+  generated := false
+  paragraph := false
+
+  for i, line in lines {
+    start := pos
+    pos += len(line) + 1
+    line = text.trim_suffix(line, "\r")
+
+    if i == 0 && line == "---" {
+      front_matter = true
+      continue
+    }
+    if front_matter {
+      if line == "---" || line == "..." {
+        front_matter = false
+      }
+      continue
+    }
+
+    parts := text.re_find(`^([ \t]*)(.*)$`, line)
+    ws := parts[0][1].text
+    rest := parts[0][2].text
+    indent := 0
+    for c in ws {
+      if c == '\t' {
+        indent += 4 - indent % 4
+      } else {
+        indent += 1
+      }
+    }
+
+    if fence != "" {
+      if text.re_match(`^` + fence + `\s*$`, rest) {
+        fence = ""
+      }
+      continue
+    }
+
+    if rest == "" {
+      paragraph = false
+      continue
+    }
+
+    opener := text.re_find("^(`{3,}|~{3,})", rest)
+    if !is_undefined(opener) {
+      pop_outside(indent)
+      run := opener[0][1].text
+      fence = "~{" + string(len(run)) + ",}"
+      if text.has_prefix(run, "`") {
+        fence = "`{" + string(len(run)) + ",}"
+      }
+      paragraph = false
+      continue
+    }
+
+    if len(stack) == 0 && indent > 3 {
+      continue
+    }
+
+    if text.re_match(`^#{1,6}(\s|$)`, rest) {
+      pop_outside(indent)
+      generated = text.re_match(`(?i)^#{1,6}\s+(what's changed|new contributors)\s*#*\s*$`, rest)
+      paragraph = false
+      continue
+    }
+
+    if text.re_match(`^((-[ \t]*){3,}|(\*[ \t]*){3,}|(_[ \t]*){3,})$`, rest) {
+      pop_outside(indent)
+      paragraph = false
+      continue
+    }
+
+    // Tengo's re_find fails on a group that matches nothing, so bullets and
+    // numbered items get a pattern each, in which every group takes part.
+    number := ""
+    kind := ""
+    marker := ""
+    after := ""
+    has_text := false
+    item := text.re_find(`^([-*+])([ \t]*)(.?)`, rest)
+    if !is_undefined(item) {
+      kind = item[0][1].text
+      marker = kind
+      after = item[0][2].text
+      has_text = item[0][3].text != ""
+    } else {
+      item = text.re_find(`^([0-9]{1,9})([.)])([ \t]*)(.?)`, rest)
+      if !is_undefined(item) {
+        number = item[0][1].text
+        kind = item[0][2].text
+        marker = number + kind
+        after = item[0][3].text
+        has_text = item[0][4].text != ""
+      }
+    }
+    if !is_undefined(item) {
+      if after == "" && has_text {
+        item = undefined
+      } else if len(stack) == 0 && paragraph && (!has_text || (number != "" && number != "1")) {
+        item = undefined
+      }
+    }
+
+    if is_undefined(item) {
+      if !paragraph {
+        pop_outside(indent)
+      }
+      paragraph = true
+      continue
+    }
+
+    gap := len(after)
+    if gap > 4 || !has_text {
+      gap = 1
+    }
+    content := indent + len(marker) + gap
+
+    // An item is a sibling in the innermost list it can't nest under, if it
+    // has that list's marker and sits inside the parent item's content.
+    sibling := false
+    for len(stack) > 0 && indent < stack[len(stack) - 1].content {
+      floor := 0
+      if len(stack) > 1 {
+        floor = stack[len(stack) - 2].content
+      }
+      if stack[len(stack) - 1].kind == kind && indent >= floor {
+        sibling = true
+        break
+      }
+      pop_to(len(stack) - 1)
+    }
+
+    if sibling {
+      top := stack[len(stack) - 1]
+      top.count += 1
+      top.content = content
+    } else {
+      stack = append(stack, {kind: kind, content: content, count: 1, begin: start + len(ws), end: start + len(line), skip: generated})
+    }
+    paragraph = has_text
+  }
+  pop_to(0)

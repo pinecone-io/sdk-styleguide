@@ -8,7 +8,7 @@ A repository pulls these styles as a Vale package and adds its own rules, such a
 
 | Style | Covers | Rules |
 | --- | --- | --- |
-| [`SDKProse`](styles/SDKProse/README.md) | Every surface. Sentence and paragraph length, heading form, and mechanical writing tells such as filler, hype, chatbot phrases, curly quotes and em dashes. | 29 |
+| [`SDKProse`](styles/SDKProse/README.md) | Every surface. Sentence, paragraph and list length, heading form, and mechanical writing tells such as filler, hype, chatbot phrases, curly quotes and em dashes. | 30 |
 | [`SDKPullRequest`](styles/SDKPullRequest/README.md) | Pull request descriptions. Error-level limits on paragraphs, sentences, bullets, headings and table cells. | 8 |
 | [`SDKIssue`](styles/SDKIssue/README.md) | GitHub issues. Title length and form, narration from the session that wrote it, bare references, unbacked claims, a prose budget. | 15 |
 | [`SDKReleaseNotes`](styles/SDKReleaseNotes/README.md) | Release bodies. Vague changes, PR numbers, promises, process narration, and length limits. | 19 |

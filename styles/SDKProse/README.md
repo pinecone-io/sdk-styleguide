@@ -16,9 +16,18 @@ Only `error` fails a Vale run. `warning` asks you to look again. `suggestion` sh
 | `SentenceLength` | warning | A sentence over 35 words |
 | `ParagraphLength` | warning | A paragraph of more than 3 sentences |
 | `BulletSentences` | warning | A bullet of more than 3 sentences |
+| `ListLength` | warning | A list of more than 9 items |
 | `InlineList` | warning | A sentence with 2 or more semicolons, which is a list of 3 or more items written as prose |
 | `HeadingCase` | warning | A heading not in sentence case, such as `Configure The Client` |
 | `HeadingPunctuation` | error | A heading that ends in `.`, `:`, `;`, `!` or `,` |
+
+`ListLength` counts the items of each list, numbered or not, on its own:
+
+- A nested list's items don't add to its parent's count. Ten items grouped under three lead bullets pass, and so do ten items split under two subheadings.
+- A nested list of more than 9 items warns by itself.
+- Lists in code blocks and front matter don't count, nor do the lists under the `What's Changed` and `New Contributors` headings that GitHub writes into generated release notes.
+
+It reads Markdown. `vale/source.ini` turns it off, because in a source file each ` * ` line of a JSDoc block would read as a list item.
 
 `HeadingCase` allows these words outside the first position:
 
