@@ -3,9 +3,12 @@ message: "Use sentence case in this heading: '%s'. Capitalize only the first wor
 level: warning
 scope: heading
 match: $sentence
-# Product and language names, the two headings GitHub writes into
-# generated release notes, and the Testing / Evidence heading that
-# actions/pr-format requires.
+# Product and language names, the two headings GitHub writes into generated
+# release notes, the Testing / Evidence heading that actions/pr-format
+# requires, code identifiers with an internal capital (GrpcIndex, gRPC,
+# XMLHttpRequest), version labels (V11), technology terms, and HTTP header names.
+# Vale reads each entry as an unanchored regular expression, so the two
+# patterns use \b; the literals stay unanchored so HTTP2 and User-Agents pass.
 exceptions:
   - "What's Changed"
   - New Contributors
@@ -27,3 +30,15 @@ exceptions:
   - Docker
   - Linux
   - Windows
+  - '\b[A-Za-z0-9]*(?:[a-z0-9][A-Z]|[A-Z]{2}[a-z])[A-Za-z0-9]*\b'
+  - '\b[vV]\d+\b'
+  - gRPC
+  - OAuth
+  - REST
+  - HTTP
+  - HTTPS
+  - JSON
+  - API
+  - Retry-After
+  - Content-Type
+  - User-Agent
