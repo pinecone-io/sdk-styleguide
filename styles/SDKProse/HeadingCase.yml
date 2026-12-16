@@ -4,12 +4,15 @@ level: warning
 scope: heading
 match: $sentence
 # Product and language names, the two headings GitHub writes into generated
-# release notes, code identifiers with an internal capital (GrpcIndex, gRPC,
+# release notes, the Testing / Evidence heading that actions/pr-format
+# requires, code identifiers with an internal capital (GrpcIndex, gRPC,
 # XMLHttpRequest), version labels (V11), technology terms, and HTTP header names.
-# Vale reads each entry as an unanchored regular expression, hence the \b.
+# Vale reads each entry as an unanchored regular expression, so the two
+# patterns use \b; the literals stay unanchored so HTTP2 and User-Agents pass.
 exceptions:
   - "What's Changed"
   - New Contributors
+  - Evidence
   - Pinecone
   - Assistant
   - Inference

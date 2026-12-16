@@ -192,10 +192,10 @@ python3 -I actions/pr-format/check_pr_format.py --title "fix: keep the namespace
 
 [`actions/public-scan`](actions/public-scan/action.yml) fails if any tracked or untracked file in the workspace's checkout holds:
 
-- A name ending in `-internal`, such as a private repository's name.
+- A repository name ending in `-internal` after an owner and a slash, as in a GitHub URL or an SSH remote. A bare `widget-internal` reads the same as a package name, such as a Rust crate's, so put your private repositories' bare names in the deny list.
 - A link to a GitHub pull request or issue.
 - A link into a password vault, a private wiki, a Slack workspace or a Google document.
-- The full name of anyone in the checkout's commit history.
+- The full name of anyone in the checkout's commit history, except automation: names ending in `[bot]` or the word `CI`, authors whose address starts `noreply@` or `no-reply@`, and the names you pass as `allow-names`.
 - A match for a pattern in your deny list.
 
 [`check_public.sh`](actions/public-scan/check_public.sh) holds the built-in patterns. The action runs that script from the commit you pin against your checkout, so every repository runs the same scan.
@@ -236,6 +236,7 @@ jobs:
 | --- | --- | --- |
 | `denylist` | none | Names your repository can't list in its own files, one extended regular expression per line, matched without regard to case. Pass it from a repository or organization variable. |
 | `exclude-paths` | none | Files the scan skips, one git pathspec per line, relative to the workspace. |
+| `allow-names` | none | Author names the committer-name check skips, one exact name per line, such as a release account. |
 
 - Blank lines and lines that start with `#` in the deny list are ignored.
 - Without a deny list, the log says `skipped: deny-list check`. A pattern that isn't a valid extended regular expression fails the step, since the check then proves nothing.
