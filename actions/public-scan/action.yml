@@ -10,7 +10,8 @@ inputs:
     description: >-
       Patterns your repository can't list in its own files, one extended
       regular expression per line, matched case-insensitively. Pass it from a
-      secret. Blank lines and lines starting with # are ignored. Empty skips
+      configuration variable, such as vars.PUBLIC_SCAN_DENYLIST, so maintainers
+      can read it. Blank lines and lines starting with # are ignored. Empty skips
       the check and says so in the log. A pattern that isn't a valid regular
       expression fails the step.
     required: false
@@ -39,7 +40,7 @@ runs:
         if [ -n "${DENYLIST}" ]; then
           deny_file="${RUNNER_TEMP}/public-scan-denylist"
           trap 'rm -f "${deny_file}"' EXIT
-          ( umask 077 && printf '%s\n' "${DENYLIST}" > "${deny_file}" )
+          printf '%s\n' "${DENYLIST}" > "${deny_file}"
           export PUBLIC_SCAN_DENYLIST="${deny_file}"
         fi
         "${GITHUB_ACTION_PATH}/check_public.sh" ${args[@]+"${args[@]}"} -- "${GITHUB_WORKSPACE}"

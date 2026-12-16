@@ -56,7 +56,7 @@ jobs:
 
       - uses: ./actions/public-scan
         with:
-          denylist: ${{ secrets.PUBLIC_SCAN_DENYLIST }}
+          denylist: ${{ vars.PUBLIC_SCAN_DENYLIST }}
 
   prose:
     name: Docs and docstrings (Vale)

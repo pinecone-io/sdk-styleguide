@@ -67,7 +67,7 @@ Unit tests for `actions/pr-format/check_pr_format.py`, the checker behind the sh
 PUBLIC_SCAN_DENYLIST=/path/outside/the/repo/denylist.txt actions/public-scan/check_public.sh
 ```
 
-Scans every tracked and untracked file for links to `*-internal` repos, PR and issue links, links into private workspaces and password vaults, and committers' names. The deny list holds names the repo can't publish, such as private repo names, internal tools and people, one regex per line. In CI, `actions/public-scan` runs this scan with the `PUBLIC_SCAN_DENYLIST` secret, and `verify.sh --skip-public-scan` leaves it out.
+Scans every tracked and untracked file for links to `*-internal` repos, PR and issue links, links into private workspaces and password vaults, and committers' names. The deny list holds names the repo can't publish, such as private repo names, internal tools and people, one regex per line. In CI, `actions/public-scan` runs this scan with the `PUBLIC_SCAN_DENYLIST` repository variable, and `verify.sh --skip-public-scan` leaves it out.
 
 Pass: every line starts `ok:`. Without a deny list, that check prints `skipped: deny-list check`; say so in your report. A deny-list pattern that isn't a valid extended regex fails the check, with grep's error.
 

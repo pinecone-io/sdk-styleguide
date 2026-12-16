@@ -227,19 +227,21 @@ jobs:
           persist-credentials: false
       - uses: pinecone-io/sdk-styleguide/actions/public-scan@<full-sha>
         with:
-          denylist: ${{ secrets.PUBLIC_SCAN_DENYLIST }}
+          denylist: ${{ vars.PUBLIC_SCAN_DENYLIST }}
           exclude-paths: |
             .github/workflows/pr-format.yml
 ```
 
 | Input | Default | Meaning |
 | --- | --- | --- |
-| `denylist` | none | Names your repository can't list in its own files, one extended regular expression per line, matched without regard to case. Pass it from a secret. |
+| `denylist` | none | Names your repository can't list in its own files, one extended regular expression per line, matched without regard to case. Pass it from a repository or organization variable. |
 | `exclude-paths` | none | Files the scan skips, one git pathspec per line, relative to the workspace. |
 
 - Blank lines and lines that start with `#` in the deny list are ignored.
 - Without a deny list, the log says `skipped: deny-list check`. A pattern that isn't a valid extended regular expression fails the step, since the check then proves nothing.
-- The action writes the deny list to a file under `RUNNER_TEMP` that only the runner's user can read, and deletes it when the step ends. The log counts the patterns but never prints them. Each hit shows its file, line and text.
+- The deny list keeps these names out of merged files, not out of CI logs. Each hit shows its file, line and text, and maintainers can read the variable.
+- A secret also works, for a repository that wants the patterns hidden.
+- The action writes the deny list to a file under `RUNNER_TEMP` for the script and deletes it when the step ends.
 - Exclude a file only when it must hold a match, such as a workflow that passes a pattern of private names to another check. In a pathspec `*` also matches `/`, so `docs/*.md` covers `docs/api/index.md`.
 - Files that `.gitignore` covers are skipped. Other untracked files, such as output from an earlier step, are scanned.
 - The runner needs `bash`, `git` and `grep`. GitHub-hosted runners have them.
