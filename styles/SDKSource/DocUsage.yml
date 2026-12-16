@@ -1,0 +1,9 @@
+extends: existence
+message: "'%s' is what --help prints. Let the argument parser document usage and options; keep the doc comment to what the script is for."
+level: warning
+scope: comment.block
+nonword: true
+ignorecase: true
+tokens:
+  - '(?m)(?<=^[ \t*]*)(?:usage|options|positional arguments|optional arguments|flags|exit (?:status|codes?))[ \t]*:'
+  - '(?m)(?<=^[ \t*]*)(?:\$[ \t]+)?(?:(?:python3?|node|bash|sh|npx)[ \t]+(?:-\w+[ \t]+)*)?[\w./-]+\.(?:py|sh|js|mjs|cjs|ts)\b(?=[^\n]*?[ \t]--?[a-z])[^\n]*'
