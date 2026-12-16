@@ -1,7 +1,7 @@
 name: Check
 
-# Runs scripts/verify.sh, then lints this repo's docs and docstrings with its
-# own prose-lint action.
+# Runs scripts/verify.sh, lints this repo's docs and docstrings with its own
+# prose-lint action, and scans the tree with its own public-scan action.
 
 on:
   pull_request:
@@ -42,15 +42,21 @@ jobs:
           echo "${RUNNER_TEMP}/vale" >> "$GITHUB_PATH"
 
       - name: Verify
-        env:
-          DENYLIST: ${{ secrets.PUBLIC_SCAN_DENYLIST }}
-        run: |
-          set -euo pipefail
-          if [ -n "${DENYLIST}" ]; then
-            printf '%s\n' "${DENYLIST}" > "${RUNNER_TEMP}/denylist"
-            export PUBLIC_SCAN_DENYLIST="${RUNNER_TEMP}/denylist"
-          fi
-          scripts/verify.sh
+        run: scripts/verify.sh --skip-public-scan
+
+  public:
+    name: Public content
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: ./actions/public-scan
+        with:
+          denylist: ${{ vars.PUBLIC_SCAN_DENYLIST }}
 
   prose:
     name: Docs and docstrings (Vale)

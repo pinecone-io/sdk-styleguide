@@ -64,14 +64,14 @@ Unit tests for `actions/pr-format/check_pr_format.py`, the checker behind the sh
 ## 6. Public content
 
 ```bash
-PUBLIC_SCAN_DENYLIST=/path/outside/the/repo/denylist.txt scripts/check_public.sh
+PUBLIC_SCAN_DENYLIST=/path/outside/the/repo/denylist.txt actions/public-scan/check_public.sh
 ```
 
-Scans every tracked and untracked file for links to `*-internal` repos, PR and issue links, links into private workspaces and password vaults, and committers' names. The deny list holds names the repo can't publish, such as private repo names, internal tools and people, one regex per line. In CI it comes from the `PUBLIC_SCAN_DENYLIST` secret.
+Scans every tracked and untracked file for links to `*-internal` repos, PR and issue links, links into private workspaces and password vaults, and committers' names. The deny list holds names the repo can't publish, such as private repo names, internal tools and people, one regex per line. In CI, `actions/public-scan` runs this scan with the `PUBLIC_SCAN_DENYLIST` repository variable, and `verify.sh --skip-public-scan` leaves it out.
 
-Pass: every line starts `ok:`. Without a deny list, that check prints `skipped:`; say so in your report. A deny-list pattern that isn't a valid extended regex fails the check, with grep's error.
+Pass: every line starts `ok:`. Without a deny list, that check prints `skipped: deny-list check`; say so in your report. A deny-list pattern that isn't a valid extended regex fails the check, with grep's error.
 
-`verify.sh` first runs `scripts/test_check_public.sh`, which runs the scan in throwaway repos and checks that it passes a clean tree, fails on an invalid pattern, and finds deny-listed text and committer names. Pass: `all public-scan tests passed`.
+`verify.sh` first runs `actions/public-scan/test_check_public.sh`, which runs the scan in throwaway repos and checks that it passes a clean tree, fails on an invalid pattern, skips the deny list when none is given, honors `--exclude`, and finds deny-listed text, untracked files and committer names. Pass: `all public-scan tests passed`.
 
 ## A pull request description
 

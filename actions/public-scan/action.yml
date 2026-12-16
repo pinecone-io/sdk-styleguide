@@ -1,0 +1,46 @@
+name: Public content scan
+description: >-
+  Fails if any tracked or untracked file in the workspace's checkout holds
+  content that must not be public: names of private repositories, pull request
+  and issue links, links into private workspaces and password vaults, committer
+  names from the checkout's history, or a match for a deny list of your own.
+
+inputs:
+  denylist:
+    description: >-
+      Patterns your repository can't list in its own files, one extended
+      regular expression per line, matched case-insensitively. Pass it from a
+      configuration variable, such as vars.PUBLIC_SCAN_DENYLIST, so maintainers
+      can read it. Blank lines and lines starting with # are ignored. Empty skips
+      the check and says so in the log. A pattern that isn't a valid regular
+      expression fails the step.
+    required: false
+    default: ""
+  exclude-paths:
+    description: >-
+      Files the scan skips, one git pathspec per line, relative to the
+      workspace, such as docs/*.md. In a pathspec * also matches /.
+    required: false
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Scan for content that must not be public
+      shell: bash
+      env:
+        DENYLIST: ${{ inputs.denylist }}
+        EXCLUDE_PATHS: ${{ inputs.exclude-paths }}
+      run: |
+        set -euo pipefail
+        args=()
+        while read -r p; do
+          if [ -n "${p}" ]; then args+=(--exclude "${p}"); fi
+        done <<< "${EXCLUDE_PATHS}"
+        if [ -n "${DENYLIST}" ]; then
+          deny_file="${RUNNER_TEMP}/public-scan-denylist"
+          trap 'rm -f "${deny_file}"' EXIT
+          printf '%s\n' "${DENYLIST}" > "${deny_file}"
+          export PUBLIC_SCAN_DENYLIST="${deny_file}"
+        fi
+        "${GITHUB_ACTION_PATH}/check_public.sh" ${args[@]+"${args[@]}"} -- "${GITHUB_WORKSPACE}"

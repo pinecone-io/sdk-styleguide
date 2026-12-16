@@ -2,16 +2,19 @@
 # Run every check CI runs, cheapest first, and print a summary.
 #   --tag vX.Y.Z   also require the ini files to point at that release.
 #   --pr-body FILE [--pr-title TITLE]   run only the two pull request checks.
+#   --skip-public-scan   leave the public-content scan to actions/public-scan.
 set -uo pipefail
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 tag_args=()
 pr_body=""
 pr_title=()
+public_scan=1
 while [ $# -gt 0 ]; do
   case $1 in
     --tag) tag_args=(--tag "$2"); shift 2 ;;
     --pr-body) pr_body=$2; shift 2 ;;
     --pr-title) pr_title=(--title "$2"); shift 2 ;;
+    --skip-public-scan) public_scan=0; shift ;;
     *) echo "unknown argument: $1" >&2; exit 2 ;;
   esac
 done
@@ -70,8 +73,12 @@ fi
 step "prose-lint action tests" python3 -I "$root/actions/prose-lint/test_lint.py"
 step "PR format check tests" python3 -I "$root/actions/pr-format/test_check_pr_format.py"
 step "PR template" python3 -I "$root/actions/pr-format/check_pr_format.py" --templates="$root/.github/pull_request_template.md"
-step "public scan tests" "$root/scripts/test_check_public.sh"
-step "public content" "$root/scripts/check_public.sh"
+step "public scan tests" "$root/actions/public-scan/test_check_public.sh"
+if [ "$public_scan" = 1 ]; then
+  step "public content" "$root/actions/public-scan/check_public.sh" "$root"
+else
+  results+=("skip  public content (run by actions/public-scan)")
+fi
 
 echo
 printf '%s\n' "${results[@]}"
