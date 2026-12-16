@@ -143,7 +143,7 @@ script: |
 
     // A blockquote or an HTML block ends a paragraph, so it can't continue
     // an item lazily.
-    interrupts := text.re_match(`(?i)^(>|<!--|<\?|<![A-Z]|<!\[CDATA\[|</?(address|article|aside|blockquote|details|dialog|div|dl|fieldset|figure|footer|form|h[1-6]|header|hr|main|nav|ol|p|pre|script|section|style|summary|table|textarea|ul)([\s/>]|$))`, rest)
+    interrupts := text.re_match(`(?i)^(>|<!--|<\?|<![A-Z]|<!\[CDATA\[|<(pre|script|style|textarea)([\s>]|$)|</?(address|article|aside|blockquote|details|dialog|div|dl|fieldset|figure|footer|form|h[1-6]|header|hr|main|nav|ol|p|section|summary|table|ul)([\s>]|/>|$))`, rest)
     if is_undefined(item) {
       if !paragraph || (interrupts && !code) {
         pop_outside(indent)
@@ -152,7 +152,15 @@ script: |
       continue
     }
 
-    gap := len(after)
+    column := indent + len(marker)
+    for c in after {
+      if c == '\t' {
+        column += 4 - column % 4
+      } else {
+        column += 1
+      }
+    }
+    gap := column - indent - len(marker)
     if gap > 4 || !has_text {
       gap = 1
     }
