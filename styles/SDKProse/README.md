@@ -20,7 +20,13 @@ Only `error` fails a Vale run. `warning` asks you to look again. `suggestion` sh
 | `HeadingCase` | warning | A heading not in sentence case, such as `Configure The Client` |
 | `HeadingPunctuation` | error | A heading that ends in `.`, `:`, `;`, `!` or `,` |
 
-`HeadingCase` allows product and language names, and the `What's Changed` and `New Contributors` headings that GitHub writes into generated release notes. A heading that starts with a code identifier passes when the identifier is in backticks.
+`HeadingCase` allows these words outside the first position:
+
+- Product and language names, and the `What's Changed` and `New Contributors` headings that GitHub writes into generated release notes.
+- Code identifiers with an internal capital, such as `GrpcIndex`, `ApiError` and `gRPC`, and version labels such as `V11`.
+- The terms `OAuth`, `REST`, `HTTP`, `HTTPS`, `JSON` and `API`, and the header names `Retry-After`, `Content-Type` and `User-Agent`.
+
+A capitalized word next to one of these still warns, so `Using The GrpcIndex` fails. A heading that starts with a code identifier passes when the identifier is in backticks. Names that only one repository uses go in that repository's Vale vocabulary.
 
 ## Mechanical tells
 
