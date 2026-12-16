@@ -74,5 +74,20 @@ fi
 expect "every excluded path is skipped" 0 "excluded: src/main.py" NONE --exclude 'docs/*.md' --exclude src/main.py "$tmp/held"
 expect "excluding every file fails the scan" nonzero "no files to scan" NONE --exclude '*' "$tmp/held"
 
+# One synthetic example per built-in category. Each fixture line and label is
+# split with %s or "" so this file holds no match for the scan it tests.
+category() {
+  local name=$1 label=$2 format=$3 piece=$4 repo
+  repo=$(mktemp -d "$tmp/category.XXXXXX")
+  make_repo "$repo"
+  printf "$format\n" "$piece" > "$repo/links.md"
+  expect "$name fails the scan" nonzero "FAIL $label" 'zzqq-absent' "$repo"
+}
+category "a repo named *-internal" "links to repos named *-internal" 'See github.com/example/widgets%s.' -internal
+category "a vault reference" "1Pass""word references" 'token: op:%s/example-vault/example-item/field' /
+category "a workspace page link" "No""tion references" 'See https://www.notion%s/example-workspace/Example-Page-0123' .so
+category "a chat link" "Slack or Google Docs links" 'See https://example-team.slack%s/archives/C0000000000' .com
+category "a document link" "Slack or Google Docs links" 'See https://docs.google%s/document/d/EXAMPLE0000/edit' .com
+
 [ "$failures" -eq 0 ] && echo "all public-scan tests passed"
 exit $((failures > 0))
