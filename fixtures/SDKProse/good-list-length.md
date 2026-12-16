@@ -97,6 +97,43 @@ A list inside a code fence is code, not prose:
 - ten
 ```
 
+An indented code block inside an item is code:
+
+- Run the sample, which prints:
+
+      - index-1
+      - index-2
+      - index-3
+      - index-4
+      - index-5
+      - index-6
+      - index-7
+      - index-8
+      - index-9
+      - index-10
+
+- Delete the sample indexes.
+
+An HTML comment or a blockquote ends a list, even with no blank line before it:
+
+- `create_index`
+- `describe_index`
+- `list_indexes`
+- `configure_index`
+- `delete_index`
+<!-- Data plane methods -->
+
+- `upsert`
+- `query`
+- `fetch`
+- `update`
+- `delete`
+> Both groups retry on a 503.
+
+- `list`
+- `list_paginated`
+- `describe_index_stats`
+
 A list with items separated by blank lines and continued across lines:
 
 - First item.

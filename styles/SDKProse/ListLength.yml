@@ -94,6 +94,8 @@ script: |
     if len(stack) == 0 && indent > 3 {
       continue
     }
+    // Four columns past the open item's text is indented code.
+    code := len(stack) > 0 && indent >= stack[len(stack) - 1].content + 4
 
     if text.re_match(`^#{1,6}(\s|$)`, rest) {
       pop_outside(indent)
@@ -132,18 +134,21 @@ script: |
       }
     }
     if !is_undefined(item) {
-      if after == "" && has_text {
+      if code || (after == "" && has_text) {
         item = undefined
       } else if len(stack) == 0 && paragraph && (!has_text || (number != "" && number != "1")) {
         item = undefined
       }
     }
 
+    // A blockquote or an HTML block ends a paragraph, so it can't continue
+    // an item lazily.
+    interrupts := text.re_match(`(?i)^(>|<!--|<\?|<![A-Z]|<!\[CDATA\[|</?(address|article|aside|blockquote|details|dialog|div|dl|fieldset|figure|footer|form|h[1-6]|header|hr|main|nav|ol|p|pre|script|section|style|summary|table|textarea|ul)([\s/>]|$))`, rest)
     if is_undefined(item) {
-      if !paragraph {
+      if !paragraph || (interrupts && !code) {
         pop_outside(indent)
       }
-      paragraph = true
+      paragraph = paragraph || !code
       continue
     }
 
