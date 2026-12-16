@@ -1,6 +1,6 @@
 # SDK style guide
 
-Shared [Vale](https://vale.sh) styles for Pinecone SDK repositories: pull request descriptions, GitHub issues, release notes, docs and READMEs, and docstrings in source code. Also a GitHub Action that checks the structure of pull request titles and descriptions, so every SDK enforces the same format.
+Shared [Vale](https://vale.sh) styles for Pinecone SDK repositories: pull request descriptions, GitHub issues, release notes, docs and READMEs, and docstrings in source code. Also GitHub Actions that check the structure of pull request titles and descriptions and scan a repository for content that must not be public, so every SDK enforces the same rules.
 
 A repository pulls these styles as a Vale package and adds its own rules, such as language or docs-tool specifics, as a local style listed after the shared ones.
 
@@ -188,6 +188,68 @@ Run the checker on a description before you post it:
 python3 -I actions/pr-format/check_pr_format.py --title "fix: keep the namespace" pr-body.md
 ```
 
+## Scanning for content that must not be public
+
+[`actions/public-scan`](actions/public-scan/action.yml) fails if any tracked or untracked file in the workspace's checkout holds:
+
+- A name ending in `-internal`, such as a private repository's name.
+- A link to a GitHub pull request or issue.
+- A link into a password vault, a private wiki, a Slack workspace or a Google document.
+- The full name of anyone in the checkout's commit history.
+- A match for a pattern in your deny list.
+
+[`check_public.sh`](actions/public-scan/check_public.sh) holds the built-in patterns. The action runs that script from the commit you pin against your checkout, so every repository runs the same scan.
+
+### Running the scan in your repository
+
+Pin it by the full 40-character SHA of a commit on `main`, as with the other actions. Check out with `fetch-depth: 0`: the scan reads committer names from the history it finds, and a shallow clone holds only the last commit.
+
+```yaml
+name: Public content
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    name: Public content
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@<full-sha>
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: pinecone-io/sdk-styleguide/actions/public-scan@<full-sha>
+        with:
+          denylist: ${{ secrets.PUBLIC_SCAN_DENYLIST }}
+          exclude-paths: |
+            .github/workflows/pr-format.yml
+```
+
+| Input | Default | Meaning |
+| --- | --- | --- |
+| `denylist` | none | Names your repository can't list in its own files, one extended regular expression per line, matched without regard to case. Pass it from a secret. |
+| `exclude-paths` | none | Files the scan skips, one git pathspec per line, relative to the workspace. |
+
+- Blank lines and lines that start with `#` in the deny list are ignored.
+- Without a deny list, the log says `skipped: deny-list check`. A pattern that isn't a valid extended regular expression fails the step, since the check then proves nothing.
+- The action writes the deny list to a file under `RUNNER_TEMP` that only the runner's user can read, and deletes it when the step ends. The log counts the patterns but never prints them. Each hit shows its file, line and text.
+- Exclude a file only when it must hold a match, such as a workflow that passes a pattern of private names to another check. In a pathspec `*` also matches `/`, so `docs/*.md` covers `docs/api/index.md`.
+- Files that `.gitignore` covers are skipped. Other untracked files, such as output from an earlier step, are scanned.
+- The runner needs `bash`, `git` and `grep`. GitHub-hosted runners have them.
+
+Run the same scan on a checkout before you push:
+
+```bash
+PUBLIC_SCAN_DENYLIST=~/denylist.txt actions/public-scan/check_public.sh --exclude 'docs/*.md' path/to/repo
+```
+
 ## Developing
 
 You need Vale at the version CI pins (see `VALE_VERSION` in [`.github/workflows/check.yml`](.github/workflows/check.yml)), Python 3.9 or later, and `zip`.
@@ -203,8 +265,8 @@ That runs everything CI runs:
 - Own docs and docstrings: `actions/prose-lint` on this repo's READMEs, `WRITING.md` and the docstrings in `scripts/` and `actions/`, failing on warnings.
 - `actions/prose-lint/test_lint.py`: tests for the action's script.
 - `actions/pr-format/test_check_pr_format.py`: tests for the PR format check, then a check of this repo's own PR template.
-- `scripts/test_check_public.sh`: tests the public-content scan itself in throwaway repos.
-- `scripts/check_public.sh`: scans the tree for content that must not be public. Names this repo can't list go in a file outside it, passed as `PUBLIC_SCAN_DENYLIST`; an invalid pattern there fails the scan.
+- `actions/public-scan/test_check_public.sh`: tests the public-content scan in throwaway repos.
+- `actions/public-scan/check_public.sh`: scans this repo for content that must not be public. Names this repo can't list go in a file outside it, passed as `PUBLIC_SCAN_DENYLIST`. CI runs this step through `actions/public-scan` instead, with `scripts/verify.sh --skip-public-scan`.
 
 A new or changed rule needs a bad fixture that proves it fires and a good fixture that proves it stays quiet, in the same change.
 

@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+# Tests for check_public.sh. Each case scans a throwaway git repo from this
+# folder's copy of the script, as the action does, so the result doesn't depend
+# on this repo's own content.
+set -uo pipefail
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+failures=0
+
+# A fresh repo holding one committed file, by an author whose name holds regex
+# metacharacters.
+make_repo() {
+  local repo=$1
+  mkdir -p "$repo"
+  printf 'The client retries a failed request.\n' > "$repo/notes.md"
+  git -C "$repo" init -q
+  git -C "$repo" add -A
+  git -C "$repo" -c user.name='Pat (QA) Example' -c user.email=pat@example.com \
+    -c commit.gpgsign=false -c core.hooksPath=/dev/null commit -q -m init
+}
+
+# expect <name> <exit: 0 or nonzero> <text the output must contain> <deny-list lines, NONE or MISSING> <scan args>...
+expect() {
+  local name=$1 want_exit=$2 want_text=$3 deny=$4 out rc ok=1
+  shift 4
+  if [ "$deny" = NONE ]; then
+    out=$(env -u PUBLIC_SCAN_DENYLIST "$here/check_public.sh" "$@" 2>&1)
+  elif [ "$deny" = MISSING ]; then
+    out=$(PUBLIC_SCAN_DENYLIST="$tmp/no-such-file" "$here/check_public.sh" "$@" 2>&1)
+  else
+    printf '%s\n' "$deny" > "$tmp/deny"
+    out=$(PUBLIC_SCAN_DENYLIST="$tmp/deny" "$here/check_public.sh" "$@" 2>&1)
+  fi
+  rc=$?
+  if [ "$want_exit" = 0 ]; then [ "$rc" -eq 0 ] || ok=0; else [ "$rc" -ne 0 ] || ok=0; fi
+  grep -qF -- "$want_text" <<< "$out" || ok=0
+  if [ "$ok" = 1 ]; then
+    echo "ok: $name"
+  else
+    echo "FAIL $name: exit $rc, wanted $want_exit and output containing '$want_text':"
+    sed 's/^/  /' <<< "$out"
+    failures=$((failures + 1))
+  fi
+}
+
+make_repo "$tmp/clean"
+expect "a clean tree passes" 0 "ok: no deny-listed names (1 patterns)" 'zzqq-absent' "$tmp/clean"
+expect "the scan reads the given checkout, not its own" 0 "scanning 1 files in" 'zzqq-absent' "$tmp/clean"
+expect "an invalid deny-list regex fails the scan" nonzero "grep exited 2" 'unbalanced(' "$tmp/clean"
+expect "one invalid pattern among valid ones fails the scan" nonzero "grep exited 2" $'zzqq-absent\n[unclosed' "$tmp/clean"
+expect "a deny-listed name fails the scan" nonzero "notes.md:1:" 'retr(y|ies)' "$tmp/clean"
+expect "no deny list skips that check" 0 "skipped: deny-list check (no deny list given)" NONE "$tmp/clean"
+expect "a deny list of comments and blank lines skips that check" 0 "skipped: deny-list check (the deny list holds no patterns)" $'# a comment\n\n' "$tmp/clean"
+expect "a deny list that names a missing file fails the scan" nonzero "names no readable file" MISSING "$tmp/clean"
+expect "a directory outside any checkout fails the scan" nonzero "is not a git checkout" NONE "$tmp"
+
+make_repo "$tmp/named"
+printf 'Reviewed by Pat (QA) Example.\n' >> "$tmp/named/notes.md"
+expect "a committer name with regex metacharacters is found" nonzero "FAIL committer names" 'zzqq-absent' "$tmp/named"
+
+make_repo "$tmp/held"
+mkdir -p "$tmp/held/docs" "$tmp/held/src"
+printf 'See github.com/example/repo/%s/12.\n' pull > "$tmp/held/docs/history.md"
+printf 'See github.com/example/repo/%s/34.\n' issues > "$tmp/held/src/main.py"
+expect "an untracked file is scanned" nonzero "docs/history.md:1:" NONE "$tmp/held"
+expect "an excluded path is not scanned" nonzero "src/main.py:1:" NONE --exclude 'docs/*.md' "$tmp/held"
+out=$("$here/check_public.sh" --exclude 'docs/*.md' "$tmp/held" 2>&1)
+if grep -qF "docs/history.md:" <<< "$out"; then
+  echo "FAIL an excluded path is not scanned: docs/history.md was reported:"
+  sed 's/^/  /' <<< "$out"
+  failures=$((failures + 1))
+fi
+expect "every excluded path is skipped" 0 "excluded: src/main.py" NONE --exclude 'docs/*.md' --exclude src/main.py "$tmp/held"
+expect "excluding every file fails the scan" nonzero "no files to scan" NONE --exclude '*' "$tmp/held"
+
+[ "$failures" -eq 0 ] && echo "all public-scan tests passed"
+exit $((failures > 0))
