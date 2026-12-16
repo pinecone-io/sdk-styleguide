@@ -3,7 +3,8 @@ description: >-
   Fails if any tracked or untracked file in the workspace's checkout holds
   content that must not be public: names of private repositories, pull request
   and issue links, links into private workspaces and password vaults, committer
-  names from the checkout's history, or a match for a deny list of your own.
+  names from the checkout's history other than automation, or a match for a
+  deny list of your own.
 
 inputs:
   denylist:
@@ -22,6 +23,14 @@ inputs:
       workspace, such as docs/*.md. In a pathspec * also matches /.
     required: false
     default: ""
+  allow-names:
+    description: >-
+      Author names from the checkout's history that the committer-name check
+      skips, one exact name per line, such as a release account. The check
+      already skips names ending in [bot] or the word CI, and authors whose
+      address starts noreply@ or no-reply@.
+    required: false
+    default: ""
 
 runs:
   using: composite
@@ -31,12 +40,16 @@ runs:
       env:
         DENYLIST: ${{ inputs.denylist }}
         EXCLUDE_PATHS: ${{ inputs.exclude-paths }}
+        ALLOW_NAMES: ${{ inputs.allow-names }}
       run: |
         set -euo pipefail
         args=()
         while read -r p; do
           if [ -n "${p}" ]; then args+=(--exclude "${p}"); fi
         done <<< "${EXCLUDE_PATHS}"
+        while read -r n; do
+          if [ -n "${n}" ]; then args+=(--allow-name "${n}"); fi
+        done <<< "${ALLOW_NAMES}"
         if [ -n "${DENYLIST}" ]; then
           deny_file="${RUNNER_TEMP}/public-scan-denylist"
           trap 'rm -f "${deny_file}"' EXIT
