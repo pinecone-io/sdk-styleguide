@@ -25,3 +25,7 @@ The client can send requests over gRPC.
 ## Read the Retry-After header
 
 ## Set Content-Type and User-Agent
+
+## Use HTTP2 with OAuth2
+
+## Set User-Agents and Content-Types
