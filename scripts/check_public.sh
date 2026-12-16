@@ -1,17 +1,7 @@
 #!/usr/bin/env bash
 # Scan every file in the tree for content that must not appear in a public repo.
-#
-# Built-in checks: links into private repos (names ending in -internal), PR and
-# issue links, private workspace links (1Password, Notion, Slack, Google Docs),
-# and the full names of everyone who has committed here.
-#
-# Names this repo can't list without publishing them (private repos, internal
-# tools, people) go in a deny list kept outside the repo: one extended regex per
-# line, matched case-insensitively; an invalid pattern fails the scan. Pass its
-# path in PUBLIC_SCAN_DENYLIST. In CI it comes from the PUBLIC_SCAN_DENYLIST
-# secret. Without it, that check is reported as skipped.
-#
-# Committer names are matched as fixed strings, not as regexes.
+# Names the repo can't list go in a deny list outside it, one extended regex per
+# line, passed as PUBLIC_SCAN_DENYLIST. Committer names match as fixed strings.
 set -uo pipefail
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 self="scripts/check_public.sh"

@@ -43,9 +43,15 @@ Builds `SDKStyleguide.zip` with `scripts/package.sh`, as the release workflow do
 
 Pass: one `synced the N shared styles, kept LocalRules, fixtures behave` line per ini and zip, where N counts the folders in `styles/`, and no `FAIL`.
 
-## 4. This repo's docs
+## 4. This repo's docs and docstrings
 
-`verify.sh` lints `README.md`, `WRITING.md` and each `styles/*/README.md` with `vale/docs.ini` at warning level. Pass: no output from Vale.
+`verify.sh` runs `actions/prose-lint/lint.py`, the script behind the action, on `README.md`, `WRITING.md` and each `styles/*/README.md` with `vale/docs.ini`, and on the docstrings in `scripts/` and `actions/` with `vale/source.ini`, both failing on warnings. Pass: `0 alerts` twice.
+
+```bash
+python3 -I actions/prose-lint/test_lint.py
+```
+
+Tests for that script, including end-to-end runs through Vale. Pass: the last line is `OK`.
 
 ## 5. PR format check tests
 
@@ -75,7 +81,7 @@ Before you open or edit a PR here, save the title and description and run the tw
 scripts/verify.sh --pr-body /tmp/pr-body.md --pr-title "ci: lint pull request descriptions"
 ```
 
-This runs only those checks: the house format and Conventional Commits title (`actions/pr-format/check_pr_format.py`), then Vale with this tree's `SDKProse` and `SDKPullRequest` through `vale/pr-description.ini` (`scripts/lint_pr_description.sh`). Line numbers count from the top of the description. Pass: `ok` for both. Without `--pr-title` the title is not checked; say so.
+This runs only those checks: the house format and Conventional Commits title (`actions/pr-format/check_pr_format.py`), then Vale with this tree's `SDKProse` and `SDKPullRequest` through `vale/pr-description.ini` (`actions/prose-lint/lint.py`). Line numbers count from the top of the description. Pass: `ok` for both. Without `--pr-title` the title is not checked; say so.
 
 ## All of it
 

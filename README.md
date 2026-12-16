@@ -12,14 +12,53 @@ A repository pulls these styles as a Vale package and adds its own rules, such a
 | [`SDKPullRequest`](styles/SDKPullRequest/README.md) | Pull request descriptions. Error-level limits on paragraphs, sentences, bullets, headings and table cells. | 8 |
 | [`SDKIssue`](styles/SDKIssue/README.md) | GitHub issues. Title length and form, narration from the session that wrote it, bare references, unbacked claims, a prose budget. | 15 |
 | [`SDKReleaseNotes`](styles/SDKReleaseNotes/README.md) | Release bodies. Vague changes, PR numbers, promises, process narration, and length limits. | 19 |
-| [`SDKDocs`](styles/SDKDocs/README.md) | Guides, READMEs and doc comments. Server limits, status numbers, server internals, work in progress, time-anchored wording, and doc-comment voice. | 14 |
+| [`SDKDocs`](styles/SDKDocs/README.md) | Guides, READMEs and doc comments. Server limits, status numbers, server internals, rollouts and planned fixes, time-anchored wording, and doc-comment voice. | 14 |
 | [`SDKSource`](styles/SDKSource/README.md) | Docstrings and doc comments in Python, JavaScript and TypeScript source files, read in place. Length, one-sentence summaries, and lines that repeat the signature or `--help`. | 4 |
 
 Each style's README lists its rules, levels and examples. Only `error` fails a Vale run.
 
 [`WRITING.md`](WRITING.md) covers what a linter can't check. Writing skills and agents can point to it.
 
+## Linting with the reusable action
+
+[`actions/prose-lint`](actions/prose-lint/action.yml) runs Vale with these styles through the ini of one surface. Pin it by the full 40-character commit SHA, as you would any third-party action:
+
+```yaml
+steps:
+  - uses: actions/checkout@<full-sha>
+    with:
+      persist-credentials: false
+  - uses: pinecone-io/sdk-styleguide/actions/prose-lint@<full-sha>
+    with:
+      surface: docs
+      files: |
+        README.md
+        docs/**/*.md
+  - uses: pinecone-io/sdk-styleguide/actions/prose-lint@<full-sha>
+    with:
+      surface: source
+      files: src/**/*.py
+```
+
+To lint a pull request description, run it on `pull_request` events of type `opened`, `edited`, `synchronize` and `reopened`, with `surface: pr-description` and `event-text: pull-request`.
+
+| Input | Default | Meaning |
+| --- | --- | --- |
+| `surface` | required | `docs`, `doc-comments`, `source`, `pr-description`, `issue` or `release-notes`. The ini of that name in `vale/` sets the styles; the table below lists them. |
+| `files` | none | Files, folders or glob patterns, one per line. A file that no section of the ini matches fails the step, so nothing is skipped without notice. |
+| `event-text` | none | `pull-request`, `issue` or `release`: lint the description, the title and body, or the release body from the event payload. |
+| `local-styles` | none | Style folders of your own, one per line, listed after the shared styles. |
+| `min-alert-level` | `warning` | The lowest level reported. |
+| `fail-level` | `error` | The lowest level that fails the step. |
+
+- The styles and ini files come from the commit you pin, so the action needs no `Packages` line.
+- On a Linux x64 runner it downloads the Vale version this repo pins and checks its checksum. Elsewhere, install that version first.
+- Alerts show as annotations on the changed files.
+- Text from an event comes from the event payload file, never from a command line.
+
 ## Adopting the styles
+
+To run Vale yourself, locally or in another CI system:
 
 1. Copy the ini for each surface you want to lint from [`vale/`](vale) into your repo's `.vale/` directory:
 
@@ -161,6 +200,8 @@ That runs everything CI runs:
 
 - `scripts/check_fixtures.py`: every `fixtures/<Style>/good*` file raises no alert at any level, and every `bad*` file raises exactly the rules in its expect comment: `<!-- expect: ... -->` in Markdown, `# expect: ...` or `// expect: ...` in source files. Every rule must appear in at least one bad fixture. Each fixture runs through the real `vale/*.ini` from a clean consumer layout, with the parsers its `Grammars` line names; a subfolder such as `fixtures/SDKDocs/doc-comments/` runs through the ini of the same name.
 - `scripts/check_package.py`: builds the release zip with `scripts/package.sh` and a zip laid out like GitHub's archive of a commit, serves both locally, and checks that each ini syncs from each and lints correctly.
+- Own docs and docstrings: `actions/prose-lint` on this repo's READMEs, `WRITING.md` and the docstrings in `scripts/` and `actions/`, failing on warnings.
+- `actions/prose-lint/test_lint.py`: tests for the action's script.
 - `actions/pr-format/test_check_pr_format.py`: tests for the PR format check, then a check of this repo's own PR template.
 - `scripts/test_check_public.sh`: tests the public-content scan itself in throwaway repos.
 - `scripts/check_public.sh`: scans the tree for content that must not be public. Names this repo can't list go in a file outside it, passed as `PUBLIC_SCAN_DENYLIST`; an invalid pattern there fails the scan.
@@ -172,7 +213,7 @@ A new or changed rule needs a bad fixture that proves it fires and a good fixtur
 Every pull request here is held to the format and styles this repo ships. Two checks run on each push and each edit of the title or description:
 
 - **PR title and description** (`actions/pr-format`, from your branch): the six-section format in [Checking PR titles and descriptions](#checking-pr-titles-and-descriptions). [`.github/pull_request_template.md`](.github/pull_request_template.md) has the headings ready to fill in.
-- **PR description prose (Vale)** (`scripts/lint_pr_description.sh`): `SDKProse` and `SDKPullRequest` through `vale/pr-description.ini`, using the styles in your branch. A PR that changes a rule is judged by the rule it proposes.
+- **PR description prose (Vale)** (`actions/prose-lint`, from your branch): `SDKProse` and `SDKPullRequest` through `vale/pr-description.ini`. A PR that changes a rule is judged by the rule it proposes.
 
 Line numbers in both count from the top of the description. To check a description before you open the PR, save it to a file and run:
 

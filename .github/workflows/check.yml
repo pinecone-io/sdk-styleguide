@@ -1,7 +1,7 @@
 name: Check
 
-# Runs scripts/verify.sh: the fixtures for every style, the package build and
-# sync, and the public-content scan.
+# Runs scripts/verify.sh, then lints this repo's docs and docstrings with its
+# own prose-lint action.
 
 on:
   pull_request:
@@ -51,3 +51,31 @@ jobs:
             export PUBLIC_SCAN_DENYLIST="${RUNNER_TEMP}/denylist"
           fi
           scripts/verify.sh
+
+  prose:
+    name: Docs and docstrings (Vale)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: READMEs and WRITING.md
+        uses: ./actions/prose-lint
+        with:
+          surface: docs
+          fail-level: warning
+          files: |
+            README.md
+            WRITING.md
+            styles/*/README.md
+
+      - name: Docstrings in scripts and actions
+        uses: ./actions/prose-lint
+        with:
+          surface: source
+          fail-level: warning
+          files: |
+            scripts/**/*.py
+            actions/**/*.py
