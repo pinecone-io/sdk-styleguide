@@ -88,6 +88,42 @@ category "a vault reference" "1Pass""word references" 'token: op:%s/example-vaul
 category "a workspace page link" "No""tion references" 'See https://www.notion%s/example-workspace/Example-Page-0123' .so
 category "a chat link" "Slack or Google Docs links" 'See https://example-team.slack%s/archives/C0000000000' .com
 category "a document link" "Slack or Google Docs links" 'See https://docs.google%s/document/d/EXAMPLE0000/edit' .com
+category "an owner and a repo named *-internal" "links to repos named *-internal" 'Mirrors example-org/python-sdk%s.' -internal
+category "an SSH remote to a repo named *-internal" "links to repos named *-internal" 'git@github.com:acme/widget%s.git' -internal
+
+# Hyphenated words and package names that end in -internal pass.
+plain() {
+  local name=$1 file=$2 format=$3 piece=$4 repo
+  repo=$(mktemp -d "$tmp/plain.XXXXXX")
+  make_repo "$repo"
+  mkdir -p "$(dirname "$repo/$file")"
+  printf "$format\n" "$piece" > "$repo/$file"
+  expect "$name passes the scan" 0 "ok: no links to repos named *-internal" NONE "$repo"
+}
+plain "a crate in a lock file" Cargo.lock 'name = "pin-project%s"' -internal
+plain "a hyphenated comment" src/client.py '# An SDK%s helper.' -internal
+plain "a hyphenated test comment" tests/test_paths.py '# Covers non%s paths.' -internal
+
+# commit_as <repo> <name> <email>: add a commit by that author.
+commit_as() {
+  printf '%s\n' "$2" >> "$1/authors.txt"
+  git -C "$1" add -A
+  git -C "$1" -c user.name="$2" -c user.email="$3" \
+    -c commit.gpgsign=false -c core.hooksPath=/dev/null commit -q -m "change by $2"
+}
+
+# Automation authors named in the tree pass; a person named there fails.
+make_repo "$tmp/automation"
+commit_as "$tmp/automation" "Example ""CI" ci@example.com
+commit_as "$tmp/automation" "Release Robot" "no""reply@example.com"
+commit_as "$tmp/automation" "Docs Builder" docs@example.com
+commit_as "$tmp/automation" "Example Release[bot]" release@example.com
+printf '# Built by %s, Release Robot, Docs Builder and Example Release[bot].\n' "Example ""CI" > "$tmp/automation/build.py"
+expect "automation author names in the tree pass" 0 "ok: no committer names" NONE --allow-name "Docs Builder" "$tmp/automation"
+expect "an author not allowed by name still fails" nonzero "build.py:1:" NONE "$tmp/automation"
+commit_as "$tmp/automation" "Sam Example" "12345+sam@users.no""reply.github.com"
+printf 'Reviewed by Sam Example.\n' >> "$tmp/automation/notes.md"
+expect "a person with a personal noreply address fails" nonzero "notes.md:2:" NONE --allow-name "Docs Builder" "$tmp/automation"
 
 [ "$failures" -eq 0 ] && echo "all public-scan tests passed"
 exit $((failures > 0))
