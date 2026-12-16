@@ -22,7 +22,7 @@ Only `error` fails a Vale run. `warning` asks you to look again. `suggestion` sh
 
 `HeadingCase` allows these words outside the first position:
 
-- Product and language names, and the `What's Changed` and `New Contributors` headings that GitHub writes into generated release notes.
+- Product and language names, and the `What's Changed` and `New Contributors` headings that GitHub writes into generated release notes, and the `Testing / Evidence` heading that `actions/pr-format` requires.
 - Code identifiers with an internal capital, such as `GrpcIndex`, `ApiError` and `gRPC`, and version labels such as `V11`.
 - The terms `OAuth`, `REST`, `HTTP`, `HTTPS`, `JSON` and `API`, and the header names `Retry-After`, `Content-Type` and `User-Agent`.
 
