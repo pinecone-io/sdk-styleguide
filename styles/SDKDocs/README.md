@@ -12,7 +12,7 @@ Two tests decide what belongs in a doc comment: will the sentence still be true 
 | `LimitCaveat` | warning | `unless the project's quota was raised`, `contact support to increase`. It invites requests for plan changes. |
 | `TimeBound` | warning | `currently`, `not yet supported`, `soon`, `is now`, `now includes`, `no longer accepts`, `previously`, `used to return` |
 | `InProgress` | warning | `is being rolled out`, `a fix is planned`, `pending a server fix`, `enabled for select projects` |
-| `ApiVersionDate` | warning | `2026-10`. Callers pick an SDK version; API dates belong in migration guides. |
+| `ApiVersionDate` | warning | `2026-10`. Name the SDK release instead (`in 11.0.0`, `code written for 10.x`), or drop the date when every supported release meets it. API dates belong in migration guides. |
 | `DevHistory` | error | `re-added as`, `was reintroduced`, `is restored as`, `was removed and now`: the branch's history, not the change since the last release |
 
 ## Server internals

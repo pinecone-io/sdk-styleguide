@@ -1,5 +1,5 @@
 extends: existence
-message: "Don't name an API version date ('%s') in prose. Callers pick an SDK version; put API dates in the migration guide."
+message: "Don't name an API version date ('%s') in prose. Name the SDK release instead ('in 11.0.0', 'code written for 10.x'), or drop it when every supported release meets it; API dates belong in the migration guide."
 level: warning
 ignorecase: false
 tokens:
