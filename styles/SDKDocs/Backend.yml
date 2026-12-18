@@ -5,7 +5,7 @@ ignorecase: true
 tokens:
   - 'back-?end'
   - 'back end'
-  - '(API )?gateway'
+  - '(?<!\b(?:an?|your|own|plaintext) )(?:API )?gateway'
   - 'feature[- ]flag(s|ged)?'
   - '(server|backend|API) bugs?'
   - 'known (issue|bug)s?'
